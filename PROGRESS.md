@@ -29,7 +29,7 @@ the module table at the bottom before reading a 0 as "nothing exists".
 | 🟢 | <img src="https://oldschool.runescape.wiki/images/Runecraft_icon.png?c278c" height="20" alt=""> [Runecraft](content/skills/runecrafting) | 2,747 loc | [wiki](https://oldschool.runescape.wiki/w/Runecraft) |
 | 🟢 | <img src="https://oldschool.runescape.wiki/images/Slayer_icon.png?cd34f" height="20" alt=""> [Slayer](content/skills/slayer) | 6,033 loc | [wiki](https://oldschool.runescape.wiki/w/Slayer) |
 | 🟢 | <img src="https://oldschool.runescape.wiki/images/Mining_icon.png?00870" height="20" alt=""> [Mining](content/skills/mining) | 1,269 loc | [wiki](https://oldschool.runescape.wiki/w/Mining) |
-| 🟢 | <img src="https://oldschool.runescape.wiki/images/Smithing_icon.png?d26c5" height="20" alt=""> [Smithing](content/skills/smithing) | 2,118 loc | [wiki](https://oldschool.runescape.wiki/w/Smithing) |
+| 🟢 | <img src="https://oldschool.runescape.wiki/images/Smithing_icon.png?d26c5" height="20" alt=""> [Smithing](content/skills/smithing) | 2,129 loc | [wiki](https://oldschool.runescape.wiki/w/Smithing) |
 | 🟢 | <img src="https://oldschool.runescape.wiki/images/Woodcutting_icon.png?6ead4" height="20" alt=""> [Woodcutting](content/skills/woodcutting) | 551 loc | [wiki](https://oldschool.runescape.wiki/w/Woodcutting) |
 | 🟢 | <img src="https://oldschool.runescape.wiki/images/Firemaking_icon.png?45ea0" height="20" alt=""> [Firemaking](content/skills/firemaking) | 589 loc | [wiki](https://oldschool.runescape.wiki/w/Firemaking) |
 | 🟢 | <img src="https://oldschool.runescape.wiki/images/Cooking_icon.png?a0156" height="20" alt=""> [Cooking](content/skills/cooking) | 1,418 loc | [wiki](https://oldschool.runescape.wiki/w/Cooking) |
@@ -228,7 +228,7 @@ Found the same way `settings.gradle.kts` finds them: any dir with a `build.gradl
 | `areas/city/barbarian-village/pack` | 1 | 6 | 0 | 0 | 2026-10-17 |
 | `areas/city/desert` | 1 | 36 | 0 | 0 | 2026-10-22 |
 | `areas/city/desert/pack` | 1 | 6 | 0 | 0 | 2026-10-22 |
-| `areas/city/draynor` | 17 | 3,794 | 4 | 0 | 2026-11-18 |
+| `areas/city/draynor` | 17 | 3,801 | 4 | 0 | 2026-11-29 |
 | `areas/city/draynor/pack` | 1 | 6 | 0 | 0 | 2026-09-23 |
 | `areas/city/edgeville` | 4 | 374 | 0 | 0 | 2026-10-25 |
 | `areas/city/edgeville/pack` | 1 | 6 | 0 | 0 | 2026-10-17 |
@@ -367,8 +367,8 @@ Found the same way `settings.gradle.kts` finds them: any dir with a `build.gradl
 | `other/travel-coverage` | 9 | 922 | 2 | 0 | 2026-11-09 |
 | `other/windmill` | 2 | 133 | 0 | 0 | 2026-09-23 |
 | `other/windmill/pack` | 1 | 6 | 0 | 0 | 2026-09-23 |
-| `quest` | 103 | 26,907 | 17 | 5 | 2026-11-18 |
-| `quest/pack` | 5 | 475 | 0 | 0 | 2026-11-18 |
+| `quest` | 113 | 29,059 | 17 | 5 | 2026-11-29 |
+| `quest/pack` | 5 | 475 | 0 | 0 | 2026-11-29 |
 | `raids/toa` | 159 | 22,808 | 3 | 1 | 2026-11-10 |
 | `raids/toa/pack` | 8 | 1,629 | 0 | 0 | 2026-11-08 |
 | `skills/cooking` | 13 | 1,412 | 0 | 0 | 2026-11-05 |
@@ -393,7 +393,7 @@ Found the same way `settings.gradle.kts` finds them: any dir with a `build.gradl
 | `skills/runecrafting/pack` | 1 | 6 | 0 | 0 | 2026-10-25 |
 | `skills/slayer` | 52 | 6,027 | 8 | 1 | 2026-11-15 |
 | `skills/slayer/pack` | 1 | 6 | 0 | 0 | 2026-10-18 |
-| `skills/smithing` | 15 | 2,118 | 1 | 1 | 2026-11-09 |
+| `skills/smithing` | 15 | 2,129 | 1 | 1 | 2026-11-29 |
 | `skills/thieving` | 2 | 445 | 1 | 0 | 2026-11-09 |
 | `skills/utils` | 2 | 365 | 0 | 0 | 2026-11-05 |
 | `skills/woodcutting` | 6 | 551 | 3 | 3 | 2026-11-16 |
