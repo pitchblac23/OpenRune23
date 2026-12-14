@@ -1,6 +1,8 @@
 package org.rsmod.content.skills.fletching
 
 import dev.openrune.types.StatType
+import org.rsmod.api.invtx.invTransaction
+import org.rsmod.api.invtx.select
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.api.table.Tuple2
@@ -118,6 +120,33 @@ private fun ProtectedAccess.knifeSpeedup(recipe: FletchingRecipe): Int {
     return if (owned) 1 else 0
 }
 
+internal fun ProtectedAccess.fletchOnce(recipe: FletchingRecipe): Boolean {
+    if (!hasStatReqs(recipe.statReq) || !recipe.hasTool(inv) || !recipe.hasMaterials(inv)) {
+        return false
+    }
+    val transaction =
+        player.invTransaction(inv) {
+            val target = select(inv)
+            for (material in recipe.inputs) {
+                delete {
+                    from = target
+                    obj = material.obj.id
+                    strictCount = material.count
+                }
+            }
+            insert {
+                into = target
+                obj = recipe.output.id
+                strictCount = recipe.outputAmount
+            }
+        }
+    if (!transaction.success) {
+        return false
+    }
+    statAdvance("stat.fletching", recipe.xp)
+    return true
+}
+
 private suspend fun ProtectedAccess.processFletchTick(task: FletchingTask) {
     val recipe = task.recipe
 
@@ -137,26 +166,11 @@ private suspend fun ProtectedAccess.processFletchTick(task: FletchingTask) {
         anim(if (looping) FletchingAnims.GENERIC else FletchingAnims.GENERIC_SINGLE)
     }
 
-    val consumed = mutableListOf<Pair<String, Int>>()
-    for (material in recipe.inputs) {
-        val name = material.obj.internalName
-        if (invDel(inv, name, material.count).success) {
-            consumed += name to material.count
-        } else {
-            consumed.forEach { (restore, count) -> invAdd(inv, restore, count) }
-            resetAnim()
-            return
-        }
-    }
-
-    if (invAdd(inv, recipe.output.internalName, recipe.outputAmount).failure) {
-        consumed.forEach { (restore, count) -> invAdd(inv, restore, count) }
+    if (!fletchOnce(recipe)) {
         mes("You don't have enough inventory space to make that.")
         resetAnim()
         return
     }
-
-    statAdvance("stat.fletching", recipe.xp)
 
     val created = task.created + 1
     if (created < task.amount) {

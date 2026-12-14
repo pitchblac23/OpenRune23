@@ -22,7 +22,8 @@ import dev.openrune.tables.production.productionTable
  * secondary_resource. Stringing and attaching are plain item pairs and declare no tool column at
  * all; assembly pairs stock with limbs and holds a hammer.
  *
- * Recipe accounting: 411 raw wiki rows for uses_skill=Fletching reduce to the 204 below.
+ * Recipe accounting: 411 raw wiki rows for uses_skill=Fletching reduce to the 203 below
+ * (the celastrus battlestaff is made through crafting, which owns knife on celastrus wood).
  * - 33 need a facility Forestry doesn't implement: 32 Vale-totem offerings, 1 repair bench.
  * - 1 has no output; 1 is an exact duplicate; 154 are coloured-feather duplicates that collapse
  *   into these obj.feather rows (any feather fletches bolts, darts and headless arrows).
@@ -533,15 +534,6 @@ object FletchingTables {
                 level = 30,
                 xp = 45.0,
                 ticks = 3,
-            ),
-            Recipe(
-                "dbrow.fletching_battlestaff_from_celastrus_wood",
-                listOf("obj.celastrus_wood" to 1),
-                "obj.battlestaff",
-                1,
-                level = 40,
-                xp = 80.0,
-                ticks = 4,
             ),
             Recipe(
                 "dbrow.fletching_vmq4_root_kindling_from_vmq4_roots",
