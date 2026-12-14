@@ -1,5 +1,6 @@
 package org.rsmod.content.interfaces.skill.guides
 
+import dev.openrune.ServerCacheManager
 import dev.openrune.definition.type.widget.IfEvent
 import dev.or2.central.account.Rights
 import jakarta.inject.Inject
@@ -12,6 +13,7 @@ import org.rsmod.api.player.ui.PlayerInterfaceUpdates
 import org.rsmod.api.player.ui.ifCloseOverlay
 import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.ui.ifSetEvents
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.script.onIfOverlayButton
 import org.rsmod.api.table.StatComponentsRow
 import org.rsmod.events.EventBus
@@ -38,12 +40,12 @@ class SkillGuideEvents @Inject constructor(
 
                 protectedAccess.launch(player) {
                     if (!player.modLevel.isAtLeast(Rights.ADMINISTRATOR)) {
-                        openStatGuide(row.bit)
+                        openStatGuide(row)
                         return@launch
                     }
 
                     when (choice2("Guide", StatGuideMenuChoice.Guide, "Set Level", StatGuideMenuChoice.SetLevel)) {
-                        StatGuideMenuChoice.Guide -> openStatGuide(row.bit)
+                        StatGuideMenuChoice.Guide -> openStatGuide(row)
                         StatGuideMenuChoice.SetLevel -> setLevel(row)
                     }
                 }
@@ -81,8 +83,21 @@ class SkillGuideEvents @Inject constructor(
         PlayerInterfaceUpdates.updateCombatLevel(player)
     }
 
-    private fun ProtectedAccess.openStatGuide(skillGuideBit: Int) {
-        player.openSkillGuide(skillGuideBit, player.vars["varbit.option_skill_guide"] != 0)
+    private fun ProtectedAccess.openStatGuide(row: StatComponentsRow) {
+        player.openSkillGuide(row.bit, player.vars["varbit.option_skill_guide"] != 0)
+        clearLevelUpHighlight(row)
+    }
+
+    /**
+     * A level-up that unlocks something sets the stat's level-up list varbit, which makes the
+     * client highlight that skill in the stats tab. Viewing the guide marks it as seen, so clear it
+     * (after the guide script has run, so the guide can still show what is new this time).
+     */
+    private fun ProtectedAccess.clearLevelUpHighlight(row: StatComponentsRow) {
+        val varbit = ServerCacheManager.getVarbit(row.levelupList) ?: return
+        if (player.vars[varbit] != 0) {
+            VarPlayerIntMapSetter.set(player, varbit, 0)
+        }
     }
 
     private fun Player.openSkillGuide(

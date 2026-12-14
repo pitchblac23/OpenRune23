@@ -275,7 +275,7 @@ constructor(
 
     private fun ProtectedAccess.depleteRock(rock: BoundLocInfo, data: MiningRocksRow) {
         val empty = data.emptyRockObject ?: return
-        locRepo.change(rock, empty, data.respawnCycles)
+        locRepo.change(rock, empty, data.respawnCycles + RESPAWN_TICK_OFFSET)
         resetAnim()
     }
 
@@ -403,6 +403,12 @@ constructor(
         private const val ORE_OBTAINED_SOUND = "synth.mine_ore"
         private const val PROSPECT_DELAY = 4
         private const val SONG_OF_THE_ELVES = "quest_songoftheelves"
+
+        /**
+         * Oakspire: the table holds real respawn times (iron 9 ticks = 5.4s), but timed loc changes
+         * fire one tick early (they're checked after the clock advances, see GameCycle), so add it back.
+         */
+        private const val RESPAWN_TICK_OFFSET = 1
 
         private val MINED_ORE_COUNT_ATTR = AttributeKey<MutableMap<CoordGrid, Int>>()
         private val DEPLETION_THRESHOLD_ATTR = AttributeKey<MutableMap<CoordGrid, Int>>()

@@ -4163,6 +4163,8 @@ inherit = "obj.steel_axe"
 contentGroup = 26
 weaponCategory="Axe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=5
 "param.skill_anim"="seq.human_woodcutting_steel_axe"
 "param.levelrequire"=6
 "param.equipment_sound"=2229
@@ -4184,6 +4186,8 @@ inherit = "obj.black_axe"
 contentGroup = 26
 weaponCategory="Axe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=10
 "param.skill_anim"="seq.human_woodcutting_black_axe"
 "param.levelrequire"=11
 "param.equipment_sound"=2229
@@ -4205,6 +4209,8 @@ inherit = "obj.mithril_axe"
 contentGroup = 26
 weaponCategory="Axe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=20
 "param.skill_anim"="seq.human_woodcutting_mithril_axe"
 "param.levelrequire"=21
 "param.equipment_sound"=2229
@@ -4226,6 +4232,8 @@ inherit = "obj.adamant_axe"
 contentGroup = 26
 weaponCategory="Axe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=30
 "param.skill_anim"="seq.human_woodcutting_adamant_axe"
 "param.levelrequire"=31
 "param.equipment_sound"=2229
@@ -4269,6 +4277,8 @@ inherit = "obj.rune_axe"
 contentGroup = 26
 weaponCategory="Axe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=40
 "param.skill_anim"="seq.human_woodcutting_rune_axe"
 "param.levelrequire"=41
 "param.equipment_sound"=2229
@@ -4290,6 +4300,8 @@ inherit = "obj.trail_gilded_axe"
 contentGroup = 26
 weaponCategory="Axe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=40
 "param.skill_anim"="seq.human_woodcutting_gilded_axe"
 "param.levelrequire"=41
 "param.equipment_sound"=2229
@@ -4311,6 +4323,8 @@ inherit = "obj.dragon_axe"
 contentGroup = 26
 weaponCategory="Axe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=60
 "param.skill_anim"="seq.human_woodcutting_dragon_axe"
 "param.levelrequire"=61
 "param.equipment_sound"=2229
@@ -6184,6 +6198,8 @@ inherit = "obj.steel_pickaxe"
 weaponCategory="Pickaxe"
 contentGroup = "content.mining_pickaxe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=5
 "param.equipment_sound"=2229
 "param.attack_anim_stance1"="seq.human_blunt_pound"
 "param.attack_sound_stance1"=2498
@@ -6205,6 +6221,8 @@ inherit = "obj.adamant_pickaxe"
 weaponCategory="Pickaxe"
 contentGroup = "content.mining_pickaxe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=30
 "param.equipment_sound"=2229
 "param.attack_anim_stance1"="seq.human_blunt_pound"
 "param.attack_sound_stance1"=2498
@@ -6226,6 +6244,8 @@ inherit = "obj.mithril_pickaxe"
 weaponCategory="Pickaxe"
 contentGroup = "content.mining_pickaxe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=20
 "param.equipment_sound"=2229
 "param.attack_anim_stance1"="seq.human_blunt_pound"
 "param.attack_sound_stance1"=2498
@@ -6247,6 +6267,8 @@ inherit = "obj.rune_pickaxe"
 weaponCategory="Pickaxe"
 contentGroup = "content.mining_pickaxe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=40
 "param.equipment_sound"=2229
 "param.attack_anim_stance1"="seq.human_blunt_pound"
 "param.attack_sound_stance1"=2498
@@ -15609,6 +15631,8 @@ inherit = "obj.dragon_pickaxe"
 weaponCategory="Pickaxe"
 contentGroup = "content.mining_pickaxe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=60
 "param.equipment_sound"=2229
 "param.attack_anim_stance1"="seq.human_blunt_pound"
 "param.attack_sound_stance1"=2498
@@ -15763,6 +15787,8 @@ inherit = "obj.black_pickaxe"
 weaponCategory="Pickaxe"
 contentGroup = "content.mining_pickaxe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=10
 "param.equipment_sound"=2229
 "param.attack_anim_stance1"="seq.human_blunt_pound"
 "param.attack_sound_stance1"=2498
@@ -16164,6 +16190,8 @@ weaponCategory="Pickaxe"
 contentGroup = "content.mining_pickaxe"
 tradeable = false
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=60
 "param.equipment_sound"=2229
 "param.attack_anim_stance1"="seq.human_blunt_pound"
 "param.attack_sound_stance1"=2498
@@ -19525,6 +19553,8 @@ inherit = "obj.trail_gilded_pickaxe"
 weaponCategory="Pickaxe"
 contentGroup = "content.mining_pickaxe"
 [item.params]
+"param.statreq1_skill"="stat.attack"
+"param.statreq1_level"=40
 "param.equipment_sound"=2229
 "param.attack_anim_stance1"="seq.human_blunt_pound"
 "param.attack_sound_stance1"=2498

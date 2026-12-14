@@ -71,6 +71,7 @@ constructor(
             return
         }
 
+        faceEntitySquare(spot)
         if (skillAnimDelay <= mapClock) {
             skillAnimDelay = mapClock + 4
             anim("seq.human_fish_onspot")

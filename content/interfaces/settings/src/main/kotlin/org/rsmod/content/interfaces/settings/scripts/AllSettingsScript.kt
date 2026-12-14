@@ -337,6 +337,9 @@ constructor(
         if (!config.gameplay.levelUpPopups) {
             VarPlayerIntMapSetter.set(this, "varbit.option_level_up_message_disabled", 1)
         }
+        // Oakspire defaults: new-style skill guide and hidden roofs on for new accounts.
+        VarPlayerIntMapSetter.set(this, "varbit.option_skill_guide", 1)
+        VarPlayerIntMapSetter.set(this, "varbit.option_hide_rooftops", 1)
     }
 
     private val AccountDefaultVarsRow.varValue: String
