@@ -7,6 +7,7 @@ import dev.openrune.util.Wearpos
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.rsmod.annotations.InternalApi
+import org.rsmod.api.config.refs.params
 import org.rsmod.api.game.process.player.PlayerBuildAreaProcessor
 import org.rsmod.api.game.process.player.PlayerFaceSquareProcessor
 import org.rsmod.api.game.process.player.PlayerMovementProcessor
@@ -15,8 +16,10 @@ import org.rsmod.api.player.ironman.PlayerGamemode
 import org.rsmod.api.player.ironman.isAnyIronman
 import org.rsmod.api.player.ironman.setGamemode
 import org.rsmod.api.player.stat.levelUpFireworks
+import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.api.server.config.ServerConfig
 import org.rsmod.api.table.BotOutfitsRow
 import org.rsmod.api.utils.map.BuildAreaUtils
 import org.rsmod.game.MapClock
@@ -48,10 +51,16 @@ constructor(
     private val random: GameRandom,
     private val collision: CollisionFlagMap,
     private val worldRepo: WorldRepository,
+    config: ServerConfig,
 ) {
     private val bots = ArrayList<Bot>()
+
+    init {
+        brain.bots = bots
+    }
     private val facing = PlayerFaceSquareProcessor()
     private val buildAreas = PlayerBuildAreaProcessor()
+    private val conversation = BotConversation(random, mapClock, config.gameplay.botChat)
 
     val size: Int
         get() = bots.size
@@ -85,6 +94,7 @@ constructor(
             val runs = style == RUNNER_STYLE || bank != null
             val bot = Bot(player, activity, home, radius, spot, bank, runs, hotspot, style)
             brain.seedSkill(bot)
+            equipTool(bot)
             avatars.attach(player)
             bot.phaseTicks = random.of(1, SPAWN_STAGGER_TICKS)
             bots += bot
@@ -163,7 +173,12 @@ constructor(
         return home
     }
 
+    fun playerLeveledUp(player: Player, level: Int) {
+        conversation.playerLeveledUp(player, level, bots)
+    }
+
     fun tick() {
+        conversation.listen(playerList, bots)
         val iterator = bots.iterator()
         while (iterator.hasNext()) {
             val bot = iterator.next()
@@ -194,8 +209,12 @@ constructor(
         movement.process(player)
         facing.process(player)
         buildAreas.process(player)
-        if (newLevel != null) celebrateLevelUp(bot, newLevel)
+        if (newLevel != null) {
+            celebrateLevelUp(bot, newLevel)
+            maybeUpgradeTool(bot, newLevel)
+        }
         replyToLevelUp(bot)
+        conversation.deliver(bot)
         player.clientCycle.update(player)
     }
 
@@ -225,7 +244,7 @@ constructor(
 
         bot.levelUpReply = null
         if (reply.source in bots && bot.isNear(reply.source) && bot.player.publicMessage == null) {
-            BotChat.say(bot.player, random.pick(BotChat.congratulations))
+            BotChat.say(bot.player, random.pick(BotChat.congratulations), BotChat.festiveStyle(random))
         }
     }
 
@@ -255,7 +274,6 @@ constructor(
         player.worn = Inventory(wornType, arrayOfNulls(WORN_SIZE))
         BotLooks.randomise(player.appearance, random)
         dress(player, style)
-        toolFor(activity)?.let { player.worn[Wearpos.RightHand.slot] = InvObj(it) }
         player.buildArea = BuildAreaUtils.calculateBuildArea(ZoneKey.from(home))
     }
 
@@ -288,12 +306,60 @@ constructor(
         }
     }
 
-    private fun toolFor(activity: BotActivity): String? =
+    private fun toolsFor(activity: BotActivity): List<String>? =
         when (activity) {
-            BotActivity.WOODCUTTING -> random.pick(AXES)
-            BotActivity.MINING -> random.pick(PICKAXES)
+            BotActivity.WOODCUTTING -> AXES
+            BotActivity.MINING -> PICKAXES
             else -> null
         }
+
+    /**
+     * bots only wield tools their level allows. At high-level spots (50+ resources) they
+     * bring the best they can use, sometimes dragon; elsewhere a random tool, stepped down a tier at a
+     * time until the level allows it, so low areas show plenty of bronze to mithril.
+     */
+    private fun equipTool(bot: Bot) {
+        val tools = toolsFor(bot.activity) ?: return
+        val skill = bot.activity.skill ?: return
+        val level = bot.player.statBase(skill)
+        var tier = if (bot.areaLevel >= HIGH_AREA_LEVEL) tools.lastIndex else random.of(tools.indices)
+        while (tier > 0 && toolLevel(tools[tier]) > level) tier--
+        val dragon = dragonToolFor(bot.activity)
+        val tool =
+            if (bot.areaLevel >= HIGH_AREA_LEVEL && dragon != null && level >= DRAGON_TOOL_LEVEL &&
+                random.randomBoolean(DRAGON_TOOL_CHANCE)
+            ) {
+                dragon
+            } else {
+                tools[tier]
+            }
+        bot.player.worn[Wearpos.RightHand.slot] = InvObj(tool)
+    }
+
+    private fun dragonToolFor(activity: BotActivity): String? =
+        when (activity) {
+            BotActivity.WOODCUTTING -> "obj.dragon_axe"
+            BotActivity.MINING -> "obj.dragon_pickaxe"
+            else -> null
+        }
+
+    private fun maybeUpgradeTool(bot: Bot, level: Int) {
+        val tools = toolsFor(bot.activity) ?: return
+        val unlocked = tools.lastOrNull { toolLevel(it) == level } ?: return
+        if (!random.randomBoolean(TOOL_UPGRADE_CHANCE)) return
+        val current = bot.player.worn[Wearpos.RightHand.slot]
+        val currentTier = tools.indexOfFirst { current != null && current.id == it.asRSCM() }
+        if (current != null && currentTier < 0) return // already has something better (dragon)
+        if (tools.indexOf(unlocked) > currentTier) {
+            bot.player.worn[Wearpos.RightHand.slot] = InvObj(unlocked)
+            // Re-setting a field is the public way to make the avatar redraw (rebuild is internal).
+            val appearance = bot.player.appearance
+            appearance.bodyType = appearance.bodyType
+        }
+    }
+
+    private fun toolLevel(tool: String): Int =
+        ServerCacheManager.getItem(tool.asRSCM())?.paramOrNull(params.levelrequire) ?: 1
 
     private fun release(bot: Bot) {
         val player = bot.player
@@ -340,6 +406,11 @@ constructor(
                 "obj.adamant_pickaxe",
                 "obj.rune_pickaxe",
             )
+
+        private const val TOOL_UPGRADE_CHANCE = 2
+        private const val HIGH_AREA_LEVEL = 50
+        private const val DRAGON_TOOL_LEVEL = 61
+        private const val DRAGON_TOOL_CHANCE = 5
 
         private const val DEFAULT_STYLE = "plain"
         private const val RUNNER_STYLE = "graceful"

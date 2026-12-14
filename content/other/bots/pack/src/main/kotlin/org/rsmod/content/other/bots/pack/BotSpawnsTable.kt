@@ -111,9 +111,9 @@ object BotSpawnsTable {
             row("dbrow.bot_spawn_grand_exchange") {
                 column(ACTIVITY, "IDLING")
                 columnCoord(COORDS, CoordGrid(3165, 3487, 0))
-                column(RADIUS, 8)
-                column(COUNT, 12)
-                column(STYLES, "wealthy", "wealthy", "wealthy", "graceful", "adventurer")
+                column(RADIUS, 10)
+                column(COUNT, 8)
+                column(STYLES, "plain", "wealthy", "wealthy", "graceful", "adventurer")
             }
             row("dbrow.bot_spawn_edgeville_bank") {
                 column(ACTIVITY, "IDLING")
@@ -154,7 +154,7 @@ object BotSpawnsTable {
             row("dbrow.bot_spawn_grand_exchange_traders") {
                 column(ACTIVITY, "WANDERING")
                 columnCoord(COORDS, CoordGrid(3165, 3487, 0))
-                column(RADIUS, 14)
+                column(RADIUS, 20)
                 column(COUNT, 4)
                 column(STYLES, "graceful", "wealthy", "wealthy", "adventurer")
             }
@@ -402,6 +402,39 @@ object BotSpawnsTable {
                 column(RADIUS, 6)
                 column(COUNT, 2)
                 column(STYLES, "lumberjack", "wealthy")
+            }
+            // Smithing: coords = the anvil/furnace area, bank = the bank they run back to.
+            row("dbrow.bot_spawn_varrock_west_anvils") {
+                column(ACTIVITY, "SMITHING")
+                columnCoord(COORDS, CoordGrid(3188, 3427, 0))
+                column(RADIUS, 3)
+                column(COUNT, 3)
+                column(STYLES, "wealthy", "adventurer", "graceful", "plain", "plain")
+                columnCoord(BANK, CoordGrid(3185, 3438, 0))
+            }
+            row("dbrow.bot_spawn_edgeville_furnace") {
+                column(ACTIVITY, "SMITHING")
+                columnCoord(COORDS, CoordGrid(3108, 3499, 0))
+                column(RADIUS, 6)
+                column(COUNT, 6)
+                column(STYLES, "wealthy", "adventurer", "graceful", "plain", "plain")
+                columnCoord(BANK, CoordGrid(3097, 3494, 0))
+            }
+            row("dbrow.bot_spawn_falador_furnace") {
+                column(ACTIVITY, "SMITHING")
+                columnCoord(COORDS, CoordGrid(2974, 3369, 0))
+                column(RADIUS, 6)
+                column(COUNT, 2)
+                column(STYLES, "wealthy", "adventurer", "graceful", "plain", "plain")
+                columnCoord(BANK, CoordGrid(2946, 3369, 0))
+            }
+            row("dbrow.bot_spawn_al_kharid_furnace") {
+                column(ACTIVITY, "SMITHING")
+                columnCoord(COORDS, CoordGrid(3275, 3186, 0))
+                column(RADIUS, 6)
+                column(COUNT, 3)
+                column(STYLES, "wealthy", "adventurer", "graceful", "plain", "plain")
+                columnCoord(BANK, CoordGrid(3269, 3167, 0))
             }
         }
 }

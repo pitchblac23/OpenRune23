@@ -2,6 +2,7 @@ package org.rsmod.content.other.bots
 
 import jakarta.inject.Inject
 import org.rsmod.api.game.process.GameLifecycle
+import org.rsmod.api.player.events.PlayerLevelEvents
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.script.onCommand
 import org.rsmod.api.script.onEvent
@@ -17,6 +18,7 @@ constructor(private val bots: BotWorld, private val hotspots: BotHotspots) : Plu
 
     override fun ScriptContext.startup() {
         onPlayerLogin { bots.replaceNameCollisions(player) }
+        onEvent<PlayerLevelEvents.Advanced> { bots.playerLeveledUp(player, level) }
         onEvent<GameLifecycle.StartCycle> { perf.startCycle() }
         onEvent<GameLifecycle.LateCycle> {
             perf.timeBots {

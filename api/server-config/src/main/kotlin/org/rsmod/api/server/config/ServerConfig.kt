@@ -64,6 +64,12 @@ public data class GameplayConfig(
     val gravestones: GravestonesYaml = GravestonesYaml(),
     @JsonProperty("bots-enabled")
     val botsEnabled: Boolean = true,
+    /** How much woodcutting/mining bots use up trees and rocks: 1.0 like a player, 0 never. */
+    @JsonProperty("bot-depletion")
+    val botDepletion: Double = 1.0,
+    /** Bots answer greetings, level questions and so on from real players nearby. */
+    @JsonProperty("bot-chat")
+    val botChat: Boolean = true,
     @JsonProperty("run-energy") val runEnergy: RunEnergyYaml = RunEnergyYaml(),
     @JsonProperty("farming-growth-rate") val farmingGrowthRate: Int = 1,
 )

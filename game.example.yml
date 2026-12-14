@@ -48,6 +48,11 @@ gameplay:
   random-events: true
   # Allow cosmetic bots, including manual spawns through ::bots.
   bots-enabled: true
+  # How much woodcutting and mining bots use up trees and rocks, using the same rules as players.
+  # 1.0 depletes like a player would, 0.5 half as often, 0 leaves them untouched.
+  bot-depletion: 1.0
+  # Bots answer nearby players: greetings, "what lvl?", thanks, bye, "are you a bot?"...
+  bot-chat: true
   gravestones:
     # Lost items go to a gravestone the player can reclaim; false drops them on the floor instead.
     enabled: true
