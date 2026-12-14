@@ -106,14 +106,22 @@ class WaterSourceScriptTest {
         }
 
     @Test
-    fun GameTestState.`buckets do not automatically continue`() =
+    fun GameTestState.`buckets fill one after another from the first slot into first free slots`() =
         runInjectedGameTest(LocUInteractions::class, null, WaterSourceScript::class) { interactions ->
             player.clearInv()
-            player.inv[7] = InvObj(id("obj.bucket_empty"), 1)
-            use(interactions, "loc.fountain", "obj.bucket_empty", 0)
-            advance(9)
+            player.inv[3] = InvObj(id("obj.bucket_empty"), 1)
+            player.inv[9] = InvObj(id("obj.bucket_empty"), 1)
+            player.inv[12] = InvObj(id("obj.jug_empty"), 1)
+            use(interactions, "loc.fountain", "obj.bucket_empty", 7)
+            advance(1)
             assertEquals(id("obj.bucket_water"), player.inv[0]?.id)
-            assertEquals(id("obj.bucket_empty"), player.inv[7]?.id)
+            assertNull(player.inv[3])
+            advance(6)
+            assertEquals(3, player.inv.count("obj.bucket_water"))
+            assertEquals(0, player.inv.count("obj.bucket_empty"))
+            assertEquals(id("obj.bucket_water"), player.inv[1]?.id)
+            assertEquals(id("obj.bucket_water"), player.inv[2]?.id)
+            assertEquals(id("obj.jug_empty"), player.inv[12]?.id)
         }
 
     @Test

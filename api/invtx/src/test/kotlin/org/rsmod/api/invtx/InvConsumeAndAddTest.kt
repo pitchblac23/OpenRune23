@@ -286,6 +286,26 @@ class InvConsumeAndAddTest {
     }
 
     @Test
+    fun `byproducts first puts the emptied container in the first free slot`() {
+        val inv = inventory(size = 4, RAW to 1, OTHER2 to 1)
+
+        val costs = listOf(InvCost(RAW, 1), InvCost(OTHER2, 1))
+        val result =
+            player.invConsumeAndAdd(
+                inv,
+                costs,
+                COOKED,
+                1,
+                listOf(InvGain(OTHER, 1)),
+                byproductsFirst = true,
+            )
+
+        assertTrue(result.success)
+        assertEquals(OTHER to 1, snapshot(inv)[0])
+        assertEquals(COOKED to 1, snapshot(inv)[1])
+    }
+
+    @Test
     fun `no room for a byproduct rolls back the product and inputs`() {
         val storage = storage(stored = 10, VirtualItemConsumePolicy.StorageFirst)
         val inv = inventory(size = 2, RAW to 1, OTHER to 1)

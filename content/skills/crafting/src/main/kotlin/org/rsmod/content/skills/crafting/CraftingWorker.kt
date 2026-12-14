@@ -261,6 +261,7 @@ suspend fun ProtectedAccess.craftOnce(product: CraftingProduct): Boolean {
                     product.skillingInputs()
                 },
             byproducts = product.byproducts.map { SkillingByproduct(it.internal, it.count) },
+            byproductsFirst = product.section == CraftingSection.SOFT_CLAY_MIXING,
         )
     if (!awardCraft(award)) {
         return false

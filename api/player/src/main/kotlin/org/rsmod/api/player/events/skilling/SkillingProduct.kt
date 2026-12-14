@@ -18,6 +18,8 @@ public class SkillingProduct(
     public var byproducts: List<SkillingByproduct> = emptyList(),
     /** Where the item and byproducts go instead of the inventory, such as the bank. */
     public var destination: Inventory? = null,
+    /** Adds the byproducts before the item, so an emptied container takes the first free slot. */
+    public var byproductsFirst: Boolean = false,
 )
 
 public data class SkillingInput(public val item: String, public val count: Int = 1)

@@ -34,11 +34,17 @@ public fun Player.invConsumeAndAdd(
     count: Int,
     byproducts: List<InvGain> = emptyList(),
     into: Inventory = inv,
+    byproductsFirst: Boolean = false,
 ): TransactionResultList<InvObj> =
     consumeWith(inv, consume, into) { output ->
-        add(output, obj, count)
+        if (!byproductsFirst) {
+            add(output, obj, count)
+        }
         for (byproduct in byproducts) {
             add(output, byproduct.obj, byproduct.count)
+        }
+        if (byproductsFirst) {
+            add(output, obj, count)
         }
     }
 

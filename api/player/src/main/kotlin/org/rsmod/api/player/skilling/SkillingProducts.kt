@@ -94,6 +94,7 @@ private fun Player.addProduct(product: SkillingProduct): TransactionResultList<I
         product.count,
         product.byproducts.map { InvGain(it.item.asRSCM(RSCMType.OBJ), it.count) },
         into = destination ?: inv,
+        byproductsFirst = product.byproductsFirst,
     )
 }
 

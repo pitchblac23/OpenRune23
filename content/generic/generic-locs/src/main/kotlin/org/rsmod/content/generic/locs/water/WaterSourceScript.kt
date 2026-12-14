@@ -32,7 +32,7 @@ class WaterSourceScript : PluginScript() {
             fill(it) { key -> key.internalName != "obj.fishbowl_empty" }
         }
         onOpContentLocU("content.water_source_well") { fillWell(it) }
-        onPlayerQueueWithArgs<CanFill>("queue.water_source_fill") { continueCans(it.args) }
+        onPlayerQueueWithArgs<FillTask>(FILL_QUEUE) { continueFill(it.args) }
         // UNVERIFIED: message type (wiki description)
         water_container_fills.filterValuesNotNull().keys.forEach { key ->
             onOpLocU("loc.civitas_bird_bath", key) {
@@ -44,6 +44,7 @@ class WaterSourceScript : PluginScript() {
     private fun ProtectedAccess.fill(
         event: LocUDefaultEvents.OpContent,
         sourceSuffix: String = " from the ${event.type.name.lowercase()}",
+        sound: String = TAP_SOUND,
         accepts: (ItemServerType) -> Boolean,
     ) {
         val filled = water_container_fills[event.objType]
@@ -52,21 +53,44 @@ class WaterSourceScript : PluginScript() {
             mes(constants.dm_default, ChatType.Engine)
             return
         }
-        if (!fillContainer(event.invSlot, filled, event.objType, sourceSuffix)) return
-        if (event.objType.id in wateringCans) {
-            weakQueue("queue.water_source_fill", 4, CanFill(sourceSuffix))
+        if (event.objType.id !in wateringCans) {
+            fillContainers(FillTask(sourceSuffix, sound, event.objType.id), CONTAINER_FIRST_DELAY)
+            return
+        }
+        if (!fillContainer(event.invSlot, filled, event.objType, sourceSuffix, sound)) return
+        weakQueue(FILL_QUEUE, CAN_DELAY, FillTask(sourceSuffix, sound))
+    }
+
+    private fun ProtectedAccess.continueFill(task: FillTask) {
+        if (task.container == null) {
+            continueCans(task)
+        } else {
+            fillContainers(task, CONTAINER_NEXT_DELAY)
         }
     }
 
-    private fun ProtectedAccess.continueCans(task: CanFill) {
+    private fun ProtectedAccess.fillContainers(task: FillTask, nextDelay: Int) {
+        val containerId = checkNotNull(task.container)
+        val slot = inv.indexOfFirst { it?.id == containerId }
+        if (slot < 0) return
+        val container = checkNotNull(ServerCacheManager.getItem(containerId))
+        val filled = water_container_fills[container] ?: return
+        if (!fillContainer(slot, filled, container, task.sourceSuffix, task.sound)) return
+        if (inv.any { it?.id == containerId }) {
+            weakQueue(FILL_QUEUE, nextDelay, task)
+        }
+    }
+
+    private fun ProtectedAccess.continueCans(task: FillTask) {
         val slot = inv.indexOfFirst {
             it != null && it.id in wateringCans &&
                 WateringCans.needsRefill(player, checkNotNull(ServerCacheManager.getItem(it.id)).internalName)
         }
         if (slot < 0) return
         val container = checkNotNull(ServerCacheManager.getItem(checkNotNull(inv[slot]).id))
-        if (fillContainer(slot, water_container_fills[container], container, task.sourceSuffix)) {
-            weakQueue("queue.water_source_fill", 4, task)
+        val filled = water_container_fills[container]
+        if (fillContainer(slot, filled, container, task.sourceSuffix, task.sound)) {
+            weakQueue(FILL_QUEUE, CAN_DELAY, task)
         }
     }
 
@@ -75,6 +99,7 @@ class WaterSourceScript : PluginScript() {
         filled: ItemServerType?,
         container: ItemServerType,
         sourceSuffix: String,
+        sound: String,
     ): Boolean {
         val wateringCan = container.id in wateringCans
         if (wateringCan) {
@@ -90,20 +115,15 @@ class WaterSourceScript : PluginScript() {
             "You fill the ${containerNoun(container)}$sourceSuffix.",
             ChatType.Spam,
         )
-        soundSynth("synth.tap_fill")
+        soundSynth(sound)
         return true
     }
 
     private fun ProtectedAccess.fillWell(event: LocUDefaultEvents.OpContent) {
         val key = event.objType.internalName
         when {
-            key == "obj.bucket_empty" || key == "obj.cup_empty" -> {
-                val filled = water_container_fills[event.objType] ?: return
-                anim("seq.human_pickuptable_walkmerge")
-                invReplace(inv, event.invSlot, 1, filled)
-                mes("You fill the ${containerNoun(event.objType)} from the well.", ChatType.Spam)
-                soundSynth("synth.well_fill")
-            }
+            key == "obj.bucket_empty" || key == "obj.cup_empty" ->
+                fill(event, sourceSuffix = " from the well", sound = WELL_SOUND) { true }
             event.objType.id in wateringCans -> {
                 // UNVERIFIED: well can continuation follows other sources (live capture).
                 fill(event) { true }
@@ -122,5 +142,18 @@ class WaterSourceScript : PluginScript() {
     private fun containerNoun(type: ItemServerType): String =
         type.name.removePrefix("Empty ").substringBefore('(').trim().lowercase()
 
-    private data class CanFill(val sourceSuffix: String)
+    private data class FillTask(
+        val sourceSuffix: String,
+        val sound: String,
+        val container: Int? = null,
+    )
+
+    private companion object {
+        const val FILL_QUEUE = "queue.water_source_fill"
+        const val TAP_SOUND = "synth.tap_fill"
+        const val WELL_SOUND = "synth.well_fill"
+        const val CAN_DELAY = 4
+        const val CONTAINER_FIRST_DELAY = 1
+        const val CONTAINER_NEXT_DELAY = 2
+    }
 }
