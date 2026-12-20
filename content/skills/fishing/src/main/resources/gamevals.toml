@@ -2,6 +2,7 @@
 fishing_spot =65477
 fishing_method =65476
 fishing_spot_def =65475
+fishing_spot_tile =65489
 
 [gamevals.queue]
 fishing_catch=65527
@@ -10,6 +11,44 @@ fishing_catch=65527
 tackle_box_storable=65472
 
 [gamevals.dbrow]
+fishing_spot_tile_lumbridge_swamp_1 =63000
+fishing_spot_tile_lumbridge_swamp_2 =63001
+fishing_spot_tile_lumbridge_swamp_3 =63002
+fishing_spot_tile_lumbridge_swamp_4 =63003
+fishing_spot_tile_lumbridge_swamp_5 =63004
+fishing_spot_tile_lumbridge_swamp_6 =63005
+fishing_spot_tile_lumbridge_swamp_7 =63006
+fishing_spot_tile_lumbridge_swamp_8 =63007
+fishing_spot_tile_lumbridge_1 =63008
+fishing_spot_tile_lumbridge_2 =63009
+fishing_spot_tile_lumbridge_3 =63010
+fishing_spot_tile_lumbridge_4 =63011
+fishing_spot_tile_lumbridge_5 =63012
+fishing_spot_tile_lumbridge_6 =63013
+fishing_spot_tile_lumbridge_7 =63014
+fishing_spot_tile_lumbridge_8 =63015
+fishing_spot_tile_al_kharid_1 =63016
+fishing_spot_tile_al_kharid_2 =63017
+fishing_spot_tile_al_kharid_3 =63018
+fishing_spot_tile_al_kharid_4 =63019
+fishing_spot_tile_al_kharid_5 =63020
+fishing_spot_tile_barbarian_village_1 =63021
+fishing_spot_tile_barbarian_village_2 =63022
+fishing_spot_tile_barbarian_village_3 =63023
+fishing_spot_tile_barbarian_village_4 =63024
+fishing_spot_tile_barbarian_village_5 =63025
+fishing_spot_tile_draynor_1 =63026
+fishing_spot_tile_draynor_2 =63027
+fishing_spot_tile_draynor_3 =63028
+fishing_spot_tile_draynor_4 =63029
+fishing_spot_tile_port_sarim_1 =63030
+fishing_spot_tile_port_sarim_2 =63031
+fishing_spot_tile_port_sarim_3 =63032
+fishing_spot_tile_port_sarim_4 =63033
+fishing_spot_tile_port_sarim_5 =63034
+fishing_spot_tile_port_sarim_6 =63035
+fishing_spot_tile_port_sarim_7 =63036
+fishing_spot_tile_port_sarim_8 =63037
 fishing_raw_shrimps =63220
 fishing_raw_anchovies =63219
 fishing_raw_sardine =63218

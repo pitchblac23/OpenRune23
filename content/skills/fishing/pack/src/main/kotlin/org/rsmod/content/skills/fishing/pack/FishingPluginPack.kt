@@ -9,6 +9,7 @@ class FishingPluginPack : PluginPack() {
             FishingTable.fishingSpot(),
             FishingConfig.fishingMethod(),
             FishingConfig.fishingSpotDef(),
+            FishingSpotTilesTable.fishingSpotTile(),
         )
 
     

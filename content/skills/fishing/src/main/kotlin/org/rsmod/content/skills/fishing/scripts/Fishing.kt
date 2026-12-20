@@ -40,6 +40,7 @@ import org.rsmod.content.skills.fishing.Gate
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.npc.NpcUid
+import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -135,6 +136,8 @@ constructor(
 
         val attempt = prepare(spot, method, verbose = true) ?: return
 
+        // As on live, the net/rod animation starts the tick after the player stops by the spot.
+        if (player.hasMovedThisCycle) delay() else arriveDelay()
         faceEntitySquare(npc)
         startAnim(attempt)
         if (attempt.active.tool == SMALL_NET) {
@@ -144,12 +147,15 @@ constructor(
         }
 
         clearWeakQueue(CATCH_QUEUE)
-        weakQueue(CATCH_QUEUE, rollDelay(attempt.bait), FishTask(npc, npc.uid, spot, method))
+        val task = FishTask(npc, npc.uid, npc.coords, spot, method)
+        weakQueue(CATCH_QUEUE, rollDelay(attempt.bait), task)
     }
 
     private suspend fun ProtectedAccess.attemptCatch(task: FishTask) {
         // The spot can despawn or hop to another tile while the cycle is running.
-        if (task.npc.uid != task.uid || !isWithinDistance(task.npc, 1)) {
+        val moved = task.npc.uid != task.uid || task.npc.coords != task.coords
+        if (moved || !isWithinDistance(task.npc, 1)) {
+            resetAnim()
             return
         }
         val attempt = prepare(task.spot, task.method, verbose = false) ?: return
@@ -334,6 +340,7 @@ constructor(
     private class FishTask(
         val npc: Npc,
         val uid: NpcUid,
+        val coords: CoordGrid,
         val spot: FishingSpotDefRow,
         val method: FishingMethodRow,
     )
