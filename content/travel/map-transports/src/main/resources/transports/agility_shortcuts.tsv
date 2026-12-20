@@ -65,7 +65,7 @@
 3091 3276 3	3092 3266 3	Cross Tightrope  loc.rooftops_draynor_tightrope_2	1 stat.agility				12
 3089 3265 3	3088 3261 3	Balance Narrow wall loc.rooftops_draynor_wallcrossing	1 stat.agility				5
 3088 3257 3	3088 3255 3	Jump-up Wall loc.rooftops_draynor_wallscramble	1 stat.agility				4
-3094 3255 3	3096 3256 3	Jump-up Gap loc.rooftops_draynor_leapdown	1 stat.agility				4
+3094 3255 3	3097 3257 3	Jump Gap loc.rooftops_draynor_leapdown	1 stat.agility				4
 3100 3261 3	3103 3261 0	Climb-down Crate loc.rooftops_draynor_crate	1 stat.agility				8
 3221 9556 0	3221 9552 0	Jump-across Stepping stone loc.swamp_cave_steppingstone_b	1 stat.agility				4
 3221 9552 0	3221 9556 0	Jump-across Stepping stone loc.swamp_cave_steppingstone_b	1 stat.agility				4
