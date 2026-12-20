@@ -30,17 +30,22 @@ fun ScriptContext.registerFletchingQueue() {
 private fun ProtectedAccess.hasStatReqs(reqs: List<Tuple2<StatType, Int>>): Boolean =
     reqs.all { statBase(it.t0.internalName) >= it.t1 }
 
-private suspend fun ProtectedAccess.meetsStatReqs(reqs: List<Tuple2<StatType, Int>>): Boolean {
-    for (req in reqs) {
+private suspend fun ProtectedAccess.meetsStatReqs(recipe: FletchingRecipe): Boolean {
+    for (req in recipe.statReq) {
         val stat = req.t0
         val level = req.t1
         if (statBase(stat.internalName) < level) {
             val name = stat.displayName.ifEmpty { stat.internalName.removePrefix("stat.") }
-            mesbox("You need a $name level of $level.")
+            mesbox("You need a $name level of $level to make ${recipe.productName()}.")
             return false
         }
     }
     return true
+}
+
+private fun FletchingRecipe.productName(): String {
+    val name = output.name.lowercase()
+    return if (outputAmount > 1 && !name.endsWith("s")) "${name}s" else name
 }
 
 /** "You need a hammer to make that." The tool is named by its cache display name. */
@@ -52,7 +57,7 @@ private fun FletchingRecipe.fletchingLevel(): Int =
     statReq.firstOrNull { it.t0.internalName == "stat.fletching" }?.t1 ?: 0
 
 suspend fun ProtectedAccess.startFletching(recipe: FletchingRecipe, amount: Int) {
-    if (!meetsStatReqs(recipe.statReq)) return
+    if (!meetsStatReqs(recipe)) return
     val tool = recipe.tool
     if (tool != null && !recipe.hasTool(inv)) {
         mes(missingToolMessage(tool))
@@ -78,15 +83,18 @@ suspend fun ProtectedAccess.openFletchMenu(
     // Sorted by level because a trigger can now gather recipes from more than one place in the
     // table - a knife on teak logs reaches both the teak stock and the hunter's spear - and the
     // make-X menu should still read low level to high.
-    val affordable =
+    val withMaterials =
         recipes
             .map { it.withHeldFeather(inv, preferredFeather) }
-            .filter { hasStatReqs(it.statReq) && it.maxProducible(inv) > 0 }
-            .sortedBy { it.fletchingLevel() }
+            .filter { it.maxProducible(inv) > 0 }
+    val affordable =
+        withMaterials.filter { hasStatReqs(it.statReq) }.sortedBy { it.fletchingLevel() }
+    if (affordable.isEmpty()) {
+        withMaterials.minByOrNull { it.fletchingLevel() }?.let { meetsStatReqs(it) }
+        return
+    }
     val candidates = affordable.filter { it.hasTool(inv) }
     if (candidates.isEmpty()) {
-        // Only complain when the tool is the sole thing standing in the way; an empty menu for any
-        // other reason stays silent, as it did before.
         affordable.firstNotNullOfOrNull { it.tool }?.let { mes(missingToolMessage(it)) }
         return
     }
@@ -150,7 +158,7 @@ internal fun ProtectedAccess.fletchOnce(recipe: FletchingRecipe): Boolean {
 private suspend fun ProtectedAccess.processFletchTick(task: FletchingTask) {
     val recipe = task.recipe
 
-    if (!meetsStatReqs(recipe.statReq) || !recipe.hasTool(inv) || !recipe.hasMaterials(inv)) {
+    if (!meetsStatReqs(recipe) || !recipe.hasTool(inv) || !recipe.hasMaterials(inv)) {
         resetAnim()
         return
     }
