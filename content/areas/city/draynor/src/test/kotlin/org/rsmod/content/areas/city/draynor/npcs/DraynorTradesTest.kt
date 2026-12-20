@@ -1,7 +1,6 @@
 package org.rsmod.content.areas.city.draynor.npcs
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM.asRSCM
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.coroutines.Continuation
@@ -27,6 +26,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessContextFactory
 import org.rsmod.api.shops.Shops
 import org.rsmod.content.quest.area.alkharid.princealirescue.DisguiseMakers
+import org.rsmod.content.quest.area.varrock.dragonslayer.DragonSlayerQuest
 import org.rsmod.content.quest.manager.QuestRequirementMode
 import org.rsmod.content.quest.manager.QuestRequirementPolicy
 import org.rsmod.content.quest.manager.QuestRequirements
@@ -174,13 +174,16 @@ class DraynorTradesTest {
             coords = CoordGrid(3098, 3257, 0)
             currentMapClock = 100
             processedMapClock = 100
-            inv = Inventory(checkNotNull(ServerCacheManager.getInventory("inv.inv".asRSCM())), arrayOfNulls(28))
-            worn = Inventory(checkNotNull(ServerCacheManager.getInventory("inv.worn".asRSCM())), arrayOfNulls(14))
+            inv = Inventory("inv.inv", 28)
+            worn = Inventory("inv.worn", 14)
         }
 
         init {
             val disguises = mockk<DisguiseMakers> { every { offers(any()) } returns false }
-            with(DraynorVillageNpcs(Shops(events), disguises, mockk())) {
+            val dragonSlayer = mockk<DragonSlayerQuest> {
+                every { stage(any()) } returns DragonSlayerQuest.STAGE_COMPLETE
+            }
+            with(DraynorVillageNpcs(Shops(events), disguises, mockk(), dragonSlayer, mockk())) {
                 ScriptContext(events, CheatCommandMap(), EngineQueueCache()).startup()
             }
             player.inv[0] = InvObj("obj.coins", coins)

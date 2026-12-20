@@ -36,6 +36,7 @@ class SkillGuideEvents @Inject constructor(
     override fun ScriptContext.startup() {
         StatComponentsRow.all().forEach { row ->
             onIfOverlayButton(row.component) {
+                clearLevelUpFlash(player, row)
                 ifClose()
 
                 protectedAccess.launch(player) {
@@ -59,6 +60,19 @@ class SkillGuideEvents @Inject constructor(
 
         onIfOverlayButton("component.skill_guide_v2:close") {
             player.ifCloseOverlay("interface.skill_guide_v2", eventBus)
+        }
+    }
+
+    /**
+     * The stats tab pulses a skill's icon for as long as its `levelup_list` var is above zero
+     * ([proc,levelup_list_checkicon] drives the transparency off `clientclock`). The icon component
+     * re-checks on a var transmit, so zeroing the var is enough to settle it; clearing on the click
+     * itself covers opening the guide and the admin menu alike.
+     */
+    private fun clearLevelUpFlash(player: Player, row: StatComponentsRow) {
+        val levelupList = ServerCacheManager.getVarbit(row.levelupList) ?: return
+        if (player.vars[levelupList] != 0) {
+            VarPlayerIntMapSetter.set(player, levelupList, 0)
         }
     }
 

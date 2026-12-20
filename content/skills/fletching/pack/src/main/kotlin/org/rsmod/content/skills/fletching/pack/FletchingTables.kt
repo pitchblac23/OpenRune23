@@ -21,24 +21,29 @@ import dev.openrune.tables.production.productionTable
  * dbtable.fletching_blowpipe_crafting, which splits its inputs into log_resource and
  * secondary_resource. Stringing and attaching are plain item pairs and declare no tool column at
  * all; assembly pairs stock with limbs and holds a hammer.
- *
- * Recipe accounting: 411 raw wiki rows for uses_skill=Fletching reduce to the 203 below
- * (the celastrus battlestaff is made through crafting, which owns knife on celastrus wood).
- * - 33 need a facility Forestry doesn't implement: 32 Vale-totem offerings, 1 repair bench.
- * - 1 has no output; 1 is an exact duplicate; 154 are coloured-feather duplicates that collapse
- *   into these obj.feather rows (any feather fletches bolts, darts and headless arrows).
- * - 18 are deferred one-offs, each a multi-stage assembly or a boss/quest/Forestry-gated build: the
- *   4-stage ballista chain, 6 Greenman mask variants, mith grapple + (unf), lyre, scorching bow,
- *   webweaver bow (u), bone shortbow.
- * - 9 pair a finished arrow with a Seeking headless arrow (e.g. Adamant arrow x150 + Seeking
- *   headless arrow x150). These are included, not dropped: it's the documented bulk-conversion
- *   route that turns 150 finished arrows into their seeking variant in one action.
- *   https://oldschool.runescape.wiki/w/Seeking_headless_arrow
  */
 object FletchingTables {
 
     const val COL_TICKS = 7
     const val COL_TOOL = 8
+    const val COL_MESSAGE = 9
+    const val COL_MENU = 10
+    const val COL_SOUND = 11
+    const val COL_FIRST_TICKS = 12
+    const val COL_MENU_SLOT = 13
+    const val COL_MENU_LABEL = 14
+    const val COL_MENU_TITLE = 15
+    const val COL_KNIFE_AFTER = 16
+    const val COL_OUTPUT_MAX = 17
+    const val COL_SLAYER_UNLOCK = 18
+    const val COL_QUEST = 19
+    const val COL_QUEST_VAR = 20
+    const val COL_QUEST_STAGE = 21
+    const val COL_EXACT_TOOL = 22
+
+    const val BROADER_FLETCHING = 7
+
+    private const val ACHEY_MENU_TITLE = "How many logs do you wish to fletch?"
 
     private data class Recipe(
         val row: String,
@@ -48,6 +53,7 @@ object FletchingTables {
         val level: Int,
         val xp: Double,
         val ticks: Int,
+        val message: String,
         val crafting: Int? = null,
         /**
          * Held, never consumed, so it is not one of [inputs]. For the knife and chisel families it
@@ -55,6 +61,19 @@ object FletchingTables {
          * come from the inventory. Null for the families that need no tool.
          */
         val tool: String? = null,
+        val menu: Int? = null,
+        val sound: String? = null,
+        val firstTicks: Int? = null,
+        val menuSlot: Int? = null,
+        val menuLabel: String? = null,
+        val menuTitle: String? = null,
+        val knifeAfter: Int? = null,
+        val outputMax: Int? = null,
+        val slayerUnlock: Int? = null,
+        val quest: String? = null,
+        val questVar: String? = null,
+        val questStage: Int? = null,
+        val exactTool: Boolean = false,
     )
 
     private fun productionRows(tableId: String, category: String, recipes: List<Recipe>) =
@@ -63,10 +82,25 @@ object FletchingTables {
             serverOnly = true,
             defaultCategory = category,
             extraColumns = {
+                // Declared for every family, with no gaps and in id order: a missing id shifts the
+                // types the generated row properties are given, which silently mistypes every
+                // column after it.
                 column("ticks", COL_TICKS, VarType.INT)
-                // Declared only where it is used, so the two toolless families don't generate a
-                // column that no row of theirs could ever fill.
-                if (recipes.any { it.tool != null }) column("tool", COL_TOOL, VarType.OBJ)
+                column("tool", COL_TOOL, VarType.OBJ)
+                column("message", COL_MESSAGE, VarType.STRING)
+                column("menu", COL_MENU, VarType.INT)
+                column("sound", COL_SOUND, VarType.STRING)
+                column("first_ticks", COL_FIRST_TICKS, VarType.INT)
+                column("menu_slot", COL_MENU_SLOT, VarType.INT)
+                column("menu_label", COL_MENU_LABEL, VarType.STRING)
+                column("menu_title", COL_MENU_TITLE, VarType.STRING)
+                column("knife_after", COL_KNIFE_AFTER, VarType.INT)
+                column("output_max", COL_OUTPUT_MAX, VarType.INT)
+                column("slayer_unlock", COL_SLAYER_UNLOCK, VarType.INT)
+                column("quest", COL_QUEST, VarType.STRING)
+                column("quest_var", COL_QUEST_VAR, VarType.STRING)
+                column("quest_stage", COL_QUEST_STAGE, VarType.INT)
+                column("exact_tool", COL_EXACT_TOOL, VarType.BOOLEAN)
             },
         ) {
             recipes.forEach { recipe ->
@@ -79,7 +113,21 @@ object FletchingTables {
                         output(recipe.output, recipe.outputAmount)
                     }
                     column(COL_TICKS, recipe.ticks)
+                    column(COL_MESSAGE, recipe.message)
                     recipe.tool?.let { columnRSCM(COL_TOOL, it) }
+                    recipe.menu?.let { column(COL_MENU, it) }
+                    recipe.sound?.let { column(COL_SOUND, it) }
+                    recipe.firstTicks?.let { column(COL_FIRST_TICKS, it) }
+                    recipe.menuSlot?.let { column(COL_MENU_SLOT, it) }
+                    recipe.menuLabel?.let { column(COL_MENU_LABEL, it) }
+                    recipe.menuTitle?.let { column(COL_MENU_TITLE, it) }
+                    recipe.knifeAfter?.let { column(COL_KNIFE_AFTER, it) }
+                    recipe.outputMax?.let { column(COL_OUTPUT_MAX, it) }
+                    recipe.slayerUnlock?.let { column(COL_SLAYER_UNLOCK, it) }
+                    recipe.quest?.let { column(COL_QUEST, it) }
+                    recipe.questVar?.let { column(COL_QUEST_VAR, it) }
+                    recipe.questStage?.let { column(COL_QUEST_STAGE, it) }
+                    if (recipe.exactTool) column(COL_EXACT_TOOL, true)
                 }
             }
         }
@@ -114,7 +162,13 @@ object FletchingTables {
                 15,
                 level = 1,
                 xp = 5.0,
-                ticks = 2,
+                ticks = 3,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 0,
+                menuLabel = "15 arrow shafts",
+                knifeAfter = 2,
             ),
             // Wiki reports 0 ticks for this row - inherited data, not a defaulted blank - so this
             // knife action plays no animation.
@@ -126,6 +180,8 @@ object FletchingTables {
                 level = 1,
                 xp = 50.0,
                 ticks = 0,
+                message = "You carefully cut the bark from the logs.",
+                menu = 22,
             ),
             Recipe(
                 "dbrow.fletching_seeking_arrow_shaft_from_sap_treated_logs",
@@ -135,6 +191,9 @@ object FletchingTables {
                 level = 1,
                 xp = 5.0,
                 ticks = 2,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_javelin_shaft_from_logs",
@@ -143,16 +202,33 @@ object FletchingTables {
                 15,
                 level = 3,
                 xp = 5.0,
-                ticks = 2,
+                ticks = 3,
+                message = "You carefully cut the wood into {count} javelin shafts.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 1,
+                menuLabel = "15 javelin shafts",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_ogre_arrow_shaft_from_achey_tree_logs",
                 listOf("obj.achey_tree_logs" to 1),
                 "obj.ogre_arrow_shaft",
-                4,
+                2,
                 level = 5,
-                xp = 6.4,
-                ticks = 3,
+                xp = 3.2,
+                ticks = 2,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                sound = "synth.fletch",
+                menuSlot = 0,
+                menuLabel = "Ogre arrow shafts",
+                menuTitle = ACHEY_MENU_TITLE,
+                knifeAfter = 2,
+                outputMax = 6,
+                quest = "quest_bigchompybirdhunting",
+                questVar = "varp.chompybird",
+                questStage = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_shortbow_from_logs",
@@ -162,6 +238,12 @@ object FletchingTables {
                 level = 5,
                 xp = 5.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a shortbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 2,
+                menuLabel = "Shortbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_stock_wood_from_logs",
@@ -171,6 +253,12 @@ object FletchingTables {
                 level = 9,
                 xp = 6.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a crossbow stock.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 4,
+                menuLabel = "Crossbow stock",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_longbow_from_logs",
@@ -180,6 +268,12 @@ object FletchingTables {
                 level = 10,
                 xp = 10.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a longbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 3,
+                menuLabel = "Longbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_arrow_shaft_from_oak_logs",
@@ -188,7 +282,13 @@ object FletchingTables {
                 30,
                 level = 15,
                 xp = 10.0,
-                ticks = 2,
+                ticks = 3,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 0,
+                menuLabel = "30 arrow shafts",
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_arrow_shaft_from_sap_treated_oak_logs",
@@ -198,6 +298,9 @@ object FletchingTables {
                 level = 15,
                 xp = 10.0,
                 ticks = 2,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_oak_shortbow_from_oak_logs",
@@ -207,6 +310,12 @@ object FletchingTables {
                 level = 20,
                 xp = 16.5,
                 ticks = 3,
+                message = "You carefully cut the wood into a shortbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 2,
+                menuLabel = "Oak shortbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_stock_oak_from_oak_logs",
@@ -216,6 +325,12 @@ object FletchingTables {
                 level = 24,
                 xp = 16.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a crossbow stock.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 4,
+                menuLabel = "Crossbow stock",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_oak_longbow_from_oak_logs",
@@ -225,6 +340,12 @@ object FletchingTables {
                 level = 25,
                 xp = 25.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a longbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 3,
+                menuLabel = "Oak longbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_oak_shield_from_oak_logs",
@@ -234,6 +355,10 @@ object FletchingTables {
                 level = 27,
                 xp = 50.0,
                 ticks = 7,
+                message = "You carefully cut the wood into a shield.",
+                menu = 0,
+                menuSlot = 5,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_arrow_shaft_from_willow_logs",
@@ -242,7 +367,13 @@ object FletchingTables {
                 45,
                 level = 30,
                 xp = 15.0,
-                ticks = 2,
+                ticks = 3,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 0,
+                menuLabel = "45 arrow shafts",
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_arrow_shaft_from_sap_treated_willow_logs",
@@ -252,6 +383,9 @@ object FletchingTables {
                 level = 30,
                 xp = 15.0,
                 ticks = 2,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_willow_shortbow_from_willow_logs",
@@ -261,6 +395,12 @@ object FletchingTables {
                 level = 35,
                 xp = 33.3,
                 ticks = 3,
+                message = "You carefully cut the wood into a shortbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 2,
+                menuLabel = "Willow shortbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_stock_willow_from_willow_logs",
@@ -270,6 +410,12 @@ object FletchingTables {
                 level = 39,
                 xp = 22.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a crossbow stock.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 4,
+                menuLabel = "Crossbow stock",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_willow_longbow_from_willow_logs",
@@ -279,6 +425,12 @@ object FletchingTables {
                 level = 40,
                 xp = 41.5,
                 ticks = 3,
+                message = "You carefully cut the wood into a longbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 3,
+                menuLabel = "Willow longbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_willow_shield_from_willow_logs",
@@ -288,6 +440,10 @@ object FletchingTables {
                 level = 42,
                 xp = 83.0,
                 ticks = 7,
+                message = "You carefully cut the wood into a shield.",
+                menu = 0,
+                menuSlot = 5,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_arrow_shaft_from_maple_logs",
@@ -296,7 +452,13 @@ object FletchingTables {
                 60,
                 level = 45,
                 xp = 20.0,
-                ticks = 2,
+                ticks = 3,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 0,
+                menuLabel = "60 arrow shafts",
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_arrow_shaft_from_sap_treated_maple_logs",
@@ -306,6 +468,9 @@ object FletchingTables {
                 level = 45,
                 xp = 20.0,
                 ticks = 2,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_stock_teak_from_teak_logs",
@@ -315,6 +480,12 @@ object FletchingTables {
                 level = 46,
                 xp = 27.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a crossbow stock.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 4,
+                menuLabel = "Crossbow stock",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_maple_shortbow_from_maple_logs",
@@ -324,6 +495,12 @@ object FletchingTables {
                 level = 50,
                 xp = 50.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a shortbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 2,
+                menuLabel = "Maple shortbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_stock_maple_from_maple_logs",
@@ -333,6 +510,12 @@ object FletchingTables {
                 level = 54,
                 xp = 32.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a crossbow stock.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 4,
+                menuLabel = "Crossbow stock",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_maple_longbow_from_maple_logs",
@@ -342,6 +525,12 @@ object FletchingTables {
                 level = 55,
                 xp = 58.3,
                 ticks = 3,
+                message = "You carefully cut the wood into a longbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 3,
+                menuLabel = "Maple longbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_maple_shield_from_maple_logs",
@@ -351,6 +540,10 @@ object FletchingTables {
                 level = 57,
                 xp = 116.5,
                 ticks = 7,
+                message = "You carefully cut the wood into a shield.",
+                menu = 0,
+                menuSlot = 5,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_arrow_shaft_from_yew_logs",
@@ -359,7 +552,13 @@ object FletchingTables {
                 75,
                 level = 60,
                 xp = 25.0,
-                ticks = 2,
+                ticks = 3,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 0,
+                menuLabel = "75 arrow shafts",
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_arrow_shaft_from_sap_treated_yew_logs",
@@ -369,6 +568,9 @@ object FletchingTables {
                 level = 60,
                 xp = 25.0,
                 ticks = 2,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_stock_mahogany_from_mahogany_logs",
@@ -378,6 +580,12 @@ object FletchingTables {
                 level = 61,
                 xp = 41.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a crossbow stock.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 4,
+                menuLabel = "Crossbow stock",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_yew_shortbow_from_yew_logs",
@@ -387,6 +595,12 @@ object FletchingTables {
                 level = 65,
                 xp = 67.5,
                 ticks = 3,
+                message = "You carefully cut the wood into a shortbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 2,
+                menuLabel = "Yew shortbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_stock_yew_from_yew_logs",
@@ -396,6 +610,12 @@ object FletchingTables {
                 level = 69,
                 xp = 50.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a crossbow stock.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 4,
+                menuLabel = "Crossbow stock",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_blisterwood_stake_from_blisterwood_logs",
@@ -405,6 +625,9 @@ object FletchingTables {
                 level = 70,
                 xp = 0.0,
                 ticks = 3,
+                message = "You carefully cut the wood into {count} stakes.",
+                menu = 22,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_yew_longbow_from_yew_logs",
@@ -414,6 +637,12 @@ object FletchingTables {
                 level = 70,
                 xp = 75.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a longbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 3,
+                menuLabel = "Yew longbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_yew_shield_from_yew_logs",
@@ -423,6 +652,10 @@ object FletchingTables {
                 level = 72,
                 xp = 150.0,
                 ticks = 7,
+                message = "You carefully cut the wood into a shield.",
+                menu = 0,
+                menuSlot = 5,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_atlatl_dart_shaft_from_ent_branch",
@@ -432,6 +665,9 @@ object FletchingTables {
                 level = 74,
                 xp = 30.0,
                 ticks = 3,
+                message = "You carefully cut the branch into {count} dart shafts.",
+                menu = 22,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_arrow_shaft_from_magic_logs",
@@ -440,7 +676,13 @@ object FletchingTables {
                 90,
                 level = 75,
                 xp = 30.0,
-                ticks = 2,
+                ticks = 3,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 0,
+                menuLabel = "90 arrow shafts",
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_arrow_shaft_from_sap_treated_magic_logs",
@@ -450,6 +692,9 @@ object FletchingTables {
                 level = 75,
                 xp = 30.0,
                 ticks = 2,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_stock_magic_from_magic_logs",
@@ -459,6 +704,12 @@ object FletchingTables {
                 level = 78,
                 xp = 70.0,
                 ticks = 3,
+                message = "You carefully cut the wood into a crossbow stock.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 4,
+                menuLabel = "Crossbow stock",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_magic_shortbow_from_magic_logs",
@@ -468,6 +719,12 @@ object FletchingTables {
                 level = 80,
                 xp = 83.3,
                 ticks = 3,
+                message = "You carefully cut the wood into a shortbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 2,
+                menuLabel = "Magic shortbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_unstrung_magic_longbow_from_magic_logs",
@@ -477,6 +734,12 @@ object FletchingTables {
                 level = 85,
                 xp = 91.5,
                 ticks = 3,
+                message = "You carefully cut the wood into a longbow.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 3,
+                menuLabel = "Magic longbow",
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_magic_shield_from_magic_logs",
@@ -486,6 +749,10 @@ object FletchingTables {
                 level = 87,
                 xp = 183.0,
                 ticks = 7,
+                message = "You carefully cut the wood into a shield.",
+                menu = 0,
+                menuSlot = 5,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_arrow_shaft_from_redwood_logs",
@@ -494,7 +761,13 @@ object FletchingTables {
                 105,
                 level = 90,
                 xp = 35.0,
-                ticks = 2,
+                ticks = 3,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                firstTicks = 2,
+                menuSlot = 0,
+                menuLabel = "105 arrow shafts",
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_redwood_hiking_staff_from_redwood_logs",
@@ -504,6 +777,10 @@ object FletchingTables {
                 level = 90,
                 xp = 10.5,
                 ticks = 3,
+                message = "You carefully cut the wood into a hiking staff.",
+                menu = 0,
+                menuSlot = 6,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_seeking_arrow_shaft_from_sap_treated_redwood_logs",
@@ -513,6 +790,9 @@ object FletchingTables {
                 level = 90,
                 xp = 35.0,
                 ticks = 2,
+                message = "You carefully cut the wood into {count} arrow shafts.",
+                menu = 0,
+                knifeAfter = 2,
             ),
             Recipe(
                 "dbrow.fletching_redwood_shield_from_redwood_logs",
@@ -522,6 +802,10 @@ object FletchingTables {
                 level = 92,
                 xp = 216.0,
                 ticks = 7,
+                message = "You carefully cut the wood into a shield.",
+                menu = 0,
+                menuSlot = 5,
+                knifeAfter = 1,
             ),
             // Unlocked by the tool column: the knife is used on the log named first, and any
             // further material is taken from the inventory. Battlestaff and Root kindling need no
@@ -534,6 +818,15 @@ object FletchingTables {
                 level = 30,
                 xp = 45.0,
                 ticks = 3,
+                message = "You carefully cut the wood into an unstrung composite bow.",
+                menu = 0,
+                menuSlot = 3,
+                menuLabel = "Unstrung composite bow",
+                menuTitle = ACHEY_MENU_TITLE,
+                knifeAfter = 1,
+                quest = "quest_zogreflesheaters",
+                questVar = "varbit.thzfe_makecompozogrebow",
+                questStage = 1,
             ),
             Recipe(
                 "dbrow.fletching_vmq4_root_kindling_from_vmq4_roots",
@@ -543,6 +836,9 @@ object FletchingTables {
                 level = 52,
                 xp = 10.0,
                 ticks = 2,
+                message = "You carefully cut the roots into {count} pieces of kindling.",
+                menu = 22,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_greenman_statue_from_maple_logs",
@@ -552,6 +848,9 @@ object FletchingTables {
                 level = 53,
                 xp = 55.0,
                 ticks = 4,
+                message = "You carefully carve the wood into a statue.",
+                menu = 22,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_camphor_blowpipe_empty_from_camphor_logs",
@@ -561,6 +860,9 @@ object FletchingTables {
                 level = 58,
                 xp = 140.0,
                 ticks = 3,
+                message = "You carve the wood into a blowpipe.",
+                menu = 22,
+                exactTool = true,
             ),
             Recipe(
                 "dbrow.fletching_blisterwood_sickle_from_blisterwood_logs",
@@ -570,6 +872,8 @@ object FletchingTables {
                 level = 60,
                 xp = 82.0,
                 ticks = 1,
+                message = "You attach the blisterwood to the sickle.",
+                menu = 22,
             ),
             Recipe(
                 "dbrow.fletching_hg_hunter_spear_from_teak_logs",
@@ -583,6 +887,9 @@ object FletchingTables {
                 level = 60,
                 xp = 9.5,
                 ticks = 3,
+                message = "You fletch {count} hunter's spears.",
+                menu = 22,
+                knifeAfter = 1,
             ),
             Recipe(
                 "dbrow.fletching_blisterwood_sickle_enhanced_from_blisterwood_logs",
@@ -592,6 +899,8 @@ object FletchingTables {
                 level = 70,
                 xp = 94.0,
                 ticks = 1,
+                message = "You attach the blisterwood to the sickle.",
+                menu = 22,
             ),
             Recipe(
                 "dbrow.fletching_ironwood_blowpipe_empty_from_ironwood_logs",
@@ -601,6 +910,9 @@ object FletchingTables {
                 level = 72,
                 xp = 170.0,
                 ticks = 3,
+                message = "You carve the wood into a blowpipe.",
+                menu = 22,
+                exactTool = true,
             ),
             Recipe(
                 "dbrow.fletching_greenman_wall_decoration_from_yew_logs",
@@ -610,6 +922,9 @@ object FletchingTables {
                 level = 79,
                 xp = 70.0,
                 ticks = 2,
+                message = "You carefully carve the wood into a wall decoration.",
+                menu = 22,
+                knifeAfter = 1,
             ), // wiki ticks blank
             Recipe(
                 "dbrow.fletching_rosewood_blowpipe_empty_from_rosewood_logs",
@@ -619,6 +934,9 @@ object FletchingTables {
                 level = 84,
                 xp = 200.0,
                 ticks = 3,
+                message = "You carve the wood into a blowpipe.",
+                menu = 22,
+                exactTool = true,
             ),
         )
 
@@ -632,6 +950,9 @@ object FletchingTables {
                 level = 5,
                 xp = 5.0,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bronze_from_xbows_crossbow_unstrung_bronze",
@@ -641,6 +962,9 @@ object FletchingTables {
                 level = 9,
                 xp = 6.0,
                 ticks = 2,
+                message = "You add a string to the crossbow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_longbow_from_bow_string",
@@ -650,6 +974,9 @@ object FletchingTables {
                 level = 10,
                 xp = 10.0,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_oak_shortbow_from_bow_string",
@@ -659,6 +986,9 @@ object FletchingTables {
                 level = 20,
                 xp = 16.5,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_blurite_from_xbows_crossbow_unstrung_blurite",
@@ -671,6 +1001,9 @@ object FletchingTables {
                 level = 24,
                 xp = 16.0,
                 ticks = 2,
+                message = "You add a string to the crossbow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_oak_longbow_from_bow_string",
@@ -680,6 +1013,9 @@ object FletchingTables {
                 level = 25,
                 xp = 25.0,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_zogre_bow_from_bow_string",
@@ -689,6 +1025,9 @@ object FletchingTables {
                 level = 30,
                 xp = 45.0,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_willow_shortbow_from_bow_string",
@@ -698,6 +1037,9 @@ object FletchingTables {
                 level = 35,
                 xp = 33.2,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_iron_from_xbows_crossbow_string",
@@ -707,6 +1049,9 @@ object FletchingTables {
                 level = 39,
                 xp = 22.0,
                 ticks = 2,
+                message = "You add a string to the crossbow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_willow_longbow_from_bow_string",
@@ -716,6 +1061,9 @@ object FletchingTables {
                 level = 40,
                 xp = 41.5,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_steel_from_xbows_crossbow_string",
@@ -725,6 +1073,9 @@ object FletchingTables {
                 level = 46,
                 xp = 27.0,
                 ticks = 2,
+                message = "You add a string to the crossbow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_devious_bowsword_from_bow_string",
@@ -734,6 +1085,8 @@ object FletchingTables {
                 level = 50,
                 xp = 50.0,
                 ticks = 2,
+                message = "You add a string to the bowsword.",
+                menu = 10,
             ), // wiki ticks blank
             Recipe(
                 "dbrow.fletching_maple_shortbow_from_bow_string",
@@ -743,6 +1096,9 @@ object FletchingTables {
                 level = 50,
                 xp = 50.0,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_mithril_from_xbows_crossbow_string",
@@ -755,6 +1111,9 @@ object FletchingTables {
                 level = 54,
                 xp = 32.0,
                 ticks = 2,
+                message = "You add a string to the crossbow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_maple_longbow_from_bow_string",
@@ -764,6 +1123,9 @@ object FletchingTables {
                 level = 55,
                 xp = 58.2,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_adamantite_from_xbows_crossbow_unstrung_adamantite",
@@ -776,6 +1138,9 @@ object FletchingTables {
                 level = 61,
                 xp = 41.0,
                 ticks = 2,
+                message = "You add a string to the crossbow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_yew_shortbow_from_bow_string",
@@ -785,6 +1150,9 @@ object FletchingTables {
                 level = 65,
                 xp = 67.5,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_runite_from_xbows_crossbow_string",
@@ -794,6 +1162,9 @@ object FletchingTables {
                 level = 69,
                 xp = 50.0,
                 ticks = 2,
+                message = "You add a string to the crossbow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_yew_longbow_from_bow_string",
@@ -803,6 +1174,9 @@ object FletchingTables {
                 level = 70,
                 xp = 75.0,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_dragon_from_xbows_crossbow_string",
@@ -812,6 +1186,9 @@ object FletchingTables {
                 level = 78,
                 xp = 70.0,
                 ticks = 2,
+                message = "You add a string to the crossbow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_magic_shortbow_from_bow_string",
@@ -821,6 +1198,9 @@ object FletchingTables {
                 level = 80,
                 xp = 83.3,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
             Recipe(
                 "dbrow.fletching_magic_longbow_from_bow_string",
@@ -830,6 +1210,9 @@ object FletchingTables {
                 level = 85,
                 xp = 91.5,
                 ticks = 2,
+                message = "You add a string to the bow.",
+                menu = 10,
+                sound = "synth.stringing",
             ),
         )
 
@@ -843,6 +1226,8 @@ object FletchingTables {
                 level = 1,
                 xp = 19.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_headless_arrow_from_arrow_shaft",
@@ -852,6 +1237,8 @@ object FletchingTables {
                 level = 1,
                 xp = 15.0,
                 ticks = 2,
+                message = "You attach feathers to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_adamant_arrow_from_adamant_arrow",
@@ -861,6 +1248,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 1,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_amethyst_arrow_from_amethyst_arrow",
@@ -870,6 +1259,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 1,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             // Broad arrows/bolts below need an unlocked Slayer reward; that gate does not exist
             // in the codebase yet, so only the stat.fletching level check is enforced.
@@ -881,6 +1272,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 1,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_bronze_arrow_from_bronze_arrowheads",
@@ -890,6 +1283,8 @@ object FletchingTables {
                 level = 1,
                 xp = 19.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_bronze_arrow_from_bronze_arrow",
@@ -899,6 +1294,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 1,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_dragon_arrow_from_bucket_of_bloodwood_sap",
@@ -908,6 +1305,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 1,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_headless_arrow_from_feather",
@@ -917,6 +1316,8 @@ object FletchingTables {
                 level = 1,
                 xp = 15.0,
                 ticks = 2,
+                message = "You attach feathers to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_iron_arrow_from_bucket_of_bloodwood_sap",
@@ -926,6 +1327,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 1,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_mithril_arrow_from_bucket_of_bloodwood_sap",
@@ -935,6 +1338,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 1,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_rune_arrow_from_bucket_of_bloodwood_sap",
@@ -944,6 +1349,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 1,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_steel_arrow_from_bucket_of_bloodwood_sap",
@@ -953,6 +1360,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 1,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_bronze_javelin_from_bronze_javelin_head",
@@ -962,6 +1371,8 @@ object FletchingTables {
                 level = 3,
                 xp = 15.0,
                 ticks = 1,
+                message = "You attach javelin heads to {count} javelin shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_ogre_headless_arrow_from_feather",
@@ -971,6 +1382,8 @@ object FletchingTables {
                 level = 5,
                 xp = 5.4,
                 ticks = 2,
+                message = "You attach feathers to {count} ogre arrow shafts.",
+                menu = 2,
             ),
             // The wiki Recipe bucket lists ticks=0 for the ten feather + bolts(unf) -> bolts
             // rows in this family, but its own mechanics page disagrees: "Fletching arrows (all
@@ -985,7 +1398,8 @@ object FletchingTables {
                 10,
                 level = 9,
                 xp = 5.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_bronze_dart_from_bronze_dart_tip",
@@ -995,6 +1409,7 @@ object FletchingTables {
                 level = 10,
                 xp = 18.0,
                 ticks = 0,
+                message = "You finish making {count} darts.",
             ),
             Recipe(
                 "dbrow.fletching_thprotodart_from_feather",
@@ -1004,6 +1419,8 @@ object FletchingTables {
                 level = 10,
                 xp = 10.0,
                 ticks = 2,
+                message = "You finish making {count} darts.",
+                menu = 2,
             ), // wiki ticks blank
             Recipe(
                 "dbrow.fletching_opal_bolt_from_bolt",
@@ -1012,7 +1429,8 @@ object FletchingTables {
                 10,
                 level = 11,
                 xp = 16.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_iron_arrow_from_headless_arrow",
@@ -1022,6 +1440,8 @@ object FletchingTables {
                 level = 15,
                 xp = 37.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_iron_arrow_from_iron_arrowheads",
@@ -1031,6 +1451,8 @@ object FletchingTables {
                 level = 15,
                 xp = 37.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_steel_arrow_from_seeking_headless_arrow",
@@ -1040,6 +1462,8 @@ object FletchingTables {
                 level = 15,
                 xp = 37.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_iron_javelin_from_iron_javelin_head",
@@ -1048,7 +1472,9 @@ object FletchingTables {
                 15,
                 level = 17,
                 xp = 30.0,
-                ticks = 2,
+                ticks = 1,
+                message = "You attach javelin heads to {count} javelin shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_iron_dart_from_feather",
@@ -1058,6 +1484,7 @@ object FletchingTables {
                 level = 22,
                 xp = 38.0,
                 ticks = 0,
+                message = "You finish making {count} darts.",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_blurite_from_xbows_crossbow_bolts_blurite_unfeathered",
@@ -1066,7 +1493,8 @@ object FletchingTables {
                 10,
                 level = 24,
                 xp = 10.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_blurite_tipped_jade_from_xbows_crossbow_bolts_blurite",
@@ -1075,7 +1503,8 @@ object FletchingTables {
                 10,
                 level = 26,
                 xp = 24.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_steel_arrow_from_headless_arrow",
@@ -1085,6 +1514,8 @@ object FletchingTables {
                 level = 30,
                 xp = 75.0,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_steel_javelin_from_javelin_shaft",
@@ -1094,6 +1525,8 @@ object FletchingTables {
                 level = 32,
                 xp = 75.0,
                 ticks = 1,
+                message = "You attach javelin heads to {count} javelin shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_steel_dart_from_feather",
@@ -1103,6 +1536,7 @@ object FletchingTables {
                 level = 37,
                 xp = 75.0,
                 ticks = 0,
+                message = "You finish making {count} darts.",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_iron_from_feather",
@@ -1111,7 +1545,8 @@ object FletchingTables {
                 10,
                 level = 39,
                 xp = 15.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_pearl_bolt_from_xbows_crossbow_bolts_iron",
@@ -1120,7 +1555,8 @@ object FletchingTables {
                 10,
                 level = 41,
                 xp = 32.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_silver_from_feather",
@@ -1129,7 +1565,8 @@ object FletchingTables {
                 10,
                 level = 43,
                 xp = 25.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_mithril_arrow_from_headless_arrow",
@@ -1139,6 +1576,8 @@ object FletchingTables {
                 level = 45,
                 xp = 112.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_mithril_arrow_from_mithril_arrowheads",
@@ -1148,6 +1587,8 @@ object FletchingTables {
                 level = 45,
                 xp = 112.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_steel_from_feather",
@@ -1156,7 +1597,8 @@ object FletchingTables {
                 10,
                 level = 46,
                 xp = 35.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_mithril_javelin_from_javelin_shaft",
@@ -1166,6 +1608,8 @@ object FletchingTables {
                 level = 47,
                 xp = 120.0,
                 ticks = 1,
+                message = "You attach javelin heads to {count} javelin shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_steel_tipped_redtopaz_from_xbows_crossbow_bolts_steel",
@@ -1177,7 +1621,8 @@ object FletchingTables {
                 10,
                 level = 48,
                 xp = 39.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_barbed_bolt_from_barbed_bolttips",
@@ -1186,7 +1631,8 @@ object FletchingTables {
                 10,
                 level = 51,
                 xp = 95.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_slayer_broad_arrows_from_slayer_broad_arrowhead",
@@ -1196,6 +1642,9 @@ object FletchingTables {
                 level = 52,
                 xp = 150.0,
                 ticks = 2,
+                message = "You attach arrowheads to {count} arrows.",
+                menu = 2,
+                slayerUnlock = BROADER_FLETCHING,
             ),
             Recipe(
                 "dbrow.fletching_mithril_dart_from_feather",
@@ -1205,6 +1654,7 @@ object FletchingTables {
                 level = 52,
                 xp = 112.0,
                 ticks = 0,
+                message = "You finish making {count} darts.",
             ),
             Recipe(
                 "dbrow.fletching_seeking_slayer_broad_arrows_from_slayer_broad_arrowhead",
@@ -1214,6 +1664,9 @@ object FletchingTables {
                 level = 52,
                 xp = 150.0,
                 ticks = 2,
+                message = "You attach arrowheads to {count} arrows.",
+                menu = 2,
+                slayerUnlock = BROADER_FLETCHING,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_mithril_from_feather",
@@ -1222,7 +1675,8 @@ object FletchingTables {
                 10,
                 level = 54,
                 xp = 50.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_slayer_broad_bolt_from_feather",
@@ -1231,7 +1685,9 @@ object FletchingTables {
                 10,
                 level = 55,
                 xp = 30.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
+                slayerUnlock = BROADER_FLETCHING,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_mithril_tipped_sapphire_from_xbows_crossbow_bolts_mithril",
@@ -1243,7 +1699,8 @@ object FletchingTables {
                 10,
                 level = 56,
                 xp = 47.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_mithril_tipped_emerald_from_xbows_bolt_tips_emerald",
@@ -1255,7 +1712,8 @@ object FletchingTables {
                 10,
                 level = 58,
                 xp = 55.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_adamant_arrow_from_adamant_arrowheads",
@@ -1265,6 +1723,8 @@ object FletchingTables {
                 level = 60,
                 xp = 150.0,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_adamant_arrow_from_adamant_arrowheads",
@@ -1274,6 +1734,8 @@ object FletchingTables {
                 level = 60,
                 xp = 150.0,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_adamantite_from_xbows_crossbow_bolts_adamantite_unfeathered",
@@ -1285,7 +1747,8 @@ object FletchingTables {
                 10,
                 level = 61,
                 xp = 70.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_adamant_javelin_from_adamant_javelin_head",
@@ -1295,6 +1758,8 @@ object FletchingTables {
                 level = 62,
                 xp = 150.0,
                 ticks = 1,
+                message = "You attach javelin heads to {count} javelin shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_adamantite_tipped_ruby_from_xbows_crossbow_bolts_adamantite",
@@ -1306,7 +1771,8 @@ object FletchingTables {
                 10,
                 level = 63,
                 xp = 63.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_adamantite_tipped_diamond_from_xbows_crossbow_bolts_adamantite",
@@ -1318,7 +1784,8 @@ object FletchingTables {
                 10,
                 level = 65,
                 xp = 70.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_adamant_dart_from_adamant_dart_tip",
@@ -1328,6 +1795,7 @@ object FletchingTables {
                 level = 67,
                 xp = 150.0,
                 ticks = 0,
+                message = "You finish making {count} darts.",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_runite_from_feather",
@@ -1336,7 +1804,8 @@ object FletchingTables {
                 10,
                 level = 69,
                 xp = 100.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_runite_tipped_dragonstone_from_xbows_bolt_tips_dragonstone",
@@ -1348,7 +1817,8 @@ object FletchingTables {
                 10,
                 level = 71,
                 xp = 82.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_xbows_crossbow_bolts_runite_tipped_onyx_from_xbows_bolt_tips_onyx",
@@ -1357,7 +1827,8 @@ object FletchingTables {
                 10,
                 level = 73,
                 xp = 94.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_atlatl_dart_from_atlatl_dart_tips",
@@ -1367,6 +1838,8 @@ object FletchingTables {
                 level = 74,
                 xp = 30.0,
                 ticks = 2,
+                message = "You attach tips to {count} atlatl darts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_headless_atlatl_dart_from_atlatl_dart_shaft",
@@ -1376,6 +1849,8 @@ object FletchingTables {
                 level = 74,
                 xp = 20.0,
                 ticks = 2,
+                message = "You attach feathers to {count} dart shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_rune_arrow_from_headless_arrow",
@@ -1385,6 +1860,8 @@ object FletchingTables {
                 level = 75,
                 xp = 187.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_rune_arrow_from_rune_arrowheads",
@@ -1394,6 +1871,8 @@ object FletchingTables {
                 level = 75,
                 xp = 187.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_slayer_broad_bolt_amethyst_from_xbows_bolt_tips_amethyst",
@@ -1402,7 +1881,9 @@ object FletchingTables {
                 10,
                 level = 76,
                 xp = 106.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
+                slayerUnlock = BROADER_FLETCHING,
             ),
             Recipe(
                 "dbrow.fletching_rune_javelin_from_javelin_shaft",
@@ -1412,6 +1893,8 @@ object FletchingTables {
                 level = 77,
                 xp = 187.5,
                 ticks = 1,
+                message = "You attach javelin heads to {count} javelin shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_rune_dart_from_feather",
@@ -1421,6 +1904,7 @@ object FletchingTables {
                 level = 81,
                 xp = 188.0,
                 ticks = 0,
+                message = "You finish making {count} darts.",
             ),
             Recipe(
                 "dbrow.fletching_amethyst_arrow_from_amethyst_arrowheads",
@@ -1430,6 +1914,8 @@ object FletchingTables {
                 level = 82,
                 xp = 202.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_amethyst_arrow_from_amethyst_arrowheads",
@@ -1439,6 +1925,8 @@ object FletchingTables {
                 level = 82,
                 xp = 202.5,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_amethyst_javelin_from_amethyst_javelin_head",
@@ -1448,6 +1936,8 @@ object FletchingTables {
                 level = 84,
                 xp = 202.5,
                 ticks = 1,
+                message = "You attach javelin heads to {count} javelin shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_diamond_from_xbows_bolt_tips_diamond",
@@ -1456,7 +1946,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 70.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_from_dragon_bolts_unfeathered",
@@ -1465,7 +1956,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 120.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_dragonstone_from_dragon_bolts",
@@ -1474,7 +1966,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 82.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_emerald_from_dragon_bolts",
@@ -1483,7 +1976,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 55.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_jade_from_dragon_bolts",
@@ -1492,7 +1986,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 24.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_onyx_from_dragon_bolts",
@@ -1501,7 +1996,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 94.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_opal_from_dragon_bolts",
@@ -1510,7 +2006,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 16.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_pearl_from_dragon_bolts",
@@ -1519,7 +2016,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 32.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_ruby_from_dragon_bolts",
@@ -1528,7 +2026,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 63.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_sapphire_from_dragon_bolts",
@@ -1537,7 +2036,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 47.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_bolts_unenchanted_topaz_from_dragon_bolts",
@@ -1546,7 +2046,8 @@ object FletchingTables {
                 10,
                 level = 84,
                 xp = 39.0,
-                ticks = 2,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
             ),
             Recipe(
                 "dbrow.fletching_amethyst_dart_from_amethyst_dart_tip",
@@ -1556,6 +2057,7 @@ object FletchingTables {
                 level = 90,
                 xp = 210.0,
                 ticks = 0,
+                message = "You finish making {count} darts.",
             ),
             Recipe(
                 "dbrow.fletching_dragon_arrow_from_dragon_arrowheads",
@@ -1565,6 +2067,8 @@ object FletchingTables {
                 level = 90,
                 xp = 225.0,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_dragon_arrow_from_dragon_arrowheads",
@@ -1574,6 +2078,8 @@ object FletchingTables {
                 level = 90,
                 xp = 225.0,
                 ticks = 2,
+                message = "You attach arrow heads to {count} arrow shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_dragon_javelin_from_dragon_javelin_head",
@@ -1583,6 +2089,8 @@ object FletchingTables {
                 level = 92,
                 xp = 225.0,
                 ticks = 1,
+                message = "You attach javelin heads to {count} javelin shafts.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_dragon_dart_from_dragon_dart_tip",
@@ -1592,6 +2100,7 @@ object FletchingTables {
                 level = 95,
                 xp = 250.0,
                 ticks = 0,
+                message = "You finish making {count} darts.",
             ),
             // Seeking headless arrows also bulk-convert already-finished arrows to their seeking
             // variant, in sets of 150 - a documented mechanic, not a data error:
@@ -1604,6 +2113,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 2,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_amethyst_arrow_from_amethyst_arrow_x150",
@@ -1613,6 +2124,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 2,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_slayer_broad_arrows_from_slayer_broad_arrows_x150",
@@ -1622,6 +2135,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 2,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_bronze_arrow_from_bronze_arrow_x150",
@@ -1631,6 +2146,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 2,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_dragon_arrow_from_dragon_arrow_x150",
@@ -1640,6 +2157,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 2,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_iron_arrow_from_iron_arrow_x150",
@@ -1649,6 +2168,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 2,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_mithril_arrow_from_mithril_arrow_x150",
@@ -1658,6 +2179,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 2,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_rune_arrow_from_rune_arrow_x150",
@@ -1667,6 +2190,8 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 2,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_seeking_steel_arrow_from_steel_arrow_x150",
@@ -1676,6 +2201,51 @@ object FletchingTables {
                 level = 1,
                 xp = 0.0,
                 ticks = 2,
+                message = "You coat {count} arrows in bloodwood sap.",
+                menu = 2,
+            ),
+            Recipe(
+                "dbrow.fletching_ascension_bolts_diamond_unenchanted_from_xbows_bolt_tips_diamond",
+                listOf("obj.ascension_bolts" to 10, "obj.xbows_bolt_tips_diamond" to 10),
+                "obj.ascension_bolts_diamond_unenchanted",
+                10,
+                level = 86,
+                xp = 70.0,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
+            ),
+            Recipe(
+                "dbrow.fletching_ascension_bolts_onyx_unenchanted_from_xbows_bolt_tips_onyx",
+                listOf("obj.ascension_bolts" to 10, "obj.xbows_bolt_tips_onyx" to 10),
+                "obj.ascension_bolts_onyx_unenchanted",
+                10,
+                level = 86,
+                xp = 94.0,
+                ticks = 0,
+                message = "You fletch {count} bolts.",
+            ),
+            Recipe(
+                "dbrow.fletching_xbows_grapple_tip_bolt_mithril_from_xbows_grapple_tip_mithril",
+                listOf(
+                    "obj.xbows_crossbow_bolts_mithril" to 1,
+                    "obj.xbows_grapple_tip_mithril" to 1,
+                ),
+                "obj.xbows_grapple_tip_bolt_mithril",
+                1,
+                level = 59,
+                xp = 11.0,
+                ticks = 0,
+                message = "You attach the grapple tip to the bolt.",
+            ),
+            Recipe(
+                "dbrow.fletching_xbows_grapple_tip_bolt_mithril_rope_from_rope",
+                listOf("obj.rope" to 1, "obj.xbows_grapple_tip_bolt_mithril" to 1),
+                "obj.xbows_grapple_tip_bolt_mithril_rope",
+                1,
+                level = 59,
+                xp = 0.0,
+                ticks = 0,
+                message = "You tie the rope to the grapple.",
             ),
         )
 
@@ -1685,10 +2255,14 @@ object FletchingTables {
                 "dbrow.fletching_wolfbone_arrowheads_from_wolf_bones",
                 listOf("obj.wolf_bones" to 1),
                 "obj.wolfbone_arrowheads",
-                4,
+                2,
                 level = 5,
-                xp = 10.0,
+                xp = 5.0,
                 ticks = 2,
+                message = "You chisel {count} arrowtips from the bones.",
+                menu = 22,
+                sound = "synth.chisel",
+                outputMax = 6,
                 crafting = 1,
             ),
             Recipe(
@@ -1699,6 +2273,9 @@ object FletchingTables {
                 level = 11,
                 xp = 1.5,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_xbows_bolt_tips_jade_from_jade",
@@ -1708,6 +2285,9 @@ object FletchingTables {
                 level = 26,
                 xp = 2.0,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_huntingbow_bolts_from_huntingbeast_spike",
@@ -1717,6 +2297,8 @@ object FletchingTables {
                 level = 32,
                 xp = 5.8,
                 ticks = 3,
+                message = "You fletch {count} bolts.",
+                menu = 22,
             ),
             Recipe(
                 "dbrow.fletching_pearl_bolttips_from_smalloysterpearls",
@@ -1726,6 +2308,9 @@ object FletchingTables {
                 level = 41,
                 xp = 3.2,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_pearl_bolttips_from_bigoysterpearls",
@@ -1735,6 +2320,9 @@ object FletchingTables {
                 level = 41,
                 xp = 3.2,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_huntingbow_bigbolts_from_huntingbeast_bigspike",
@@ -1743,7 +2331,9 @@ object FletchingTables {
                 12,
                 level = 42,
                 xp = 7.9,
-                ticks = 2,
+                ticks = 3,
+                message = "You fletch {count} bolts.",
+                menu = 22,
             ),
             Recipe(
                 "dbrow.fletching_xbows_bolt_tips_redtopaz_from_red_topaz",
@@ -1753,6 +2343,9 @@ object FletchingTables {
                 level = 48,
                 xp = 3.9,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_xbows_bolt_tips_sapphire_from_sapphire",
@@ -1762,6 +2355,9 @@ object FletchingTables {
                 level = 56,
                 xp = 4.0,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_xbows_bolt_tips_emerald_from_emerald",
@@ -1771,6 +2367,9 @@ object FletchingTables {
                 level = 58,
                 xp = 5.5,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_sunlight_antelope_bolt_from_hunting_antelopesun_horn",
@@ -1780,6 +2379,8 @@ object FletchingTables {
                 level = 62,
                 xp = 10.0,
                 ticks = 3,
+                message = "You fletch {count} bolts.",
+                menu = 22,
             ),
             Recipe(
                 "dbrow.fletching_xbows_bolt_tips_ruby_from_ruby",
@@ -1789,6 +2390,9 @@ object FletchingTables {
                 level = 63,
                 xp = 6.3,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_xbows_bolt_tips_diamond_from_diamond",
@@ -1798,6 +2402,9 @@ object FletchingTables {
                 level = 65,
                 xp = 7.0,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_xbows_bolt_tips_dragonstone_from_dragonstone",
@@ -1807,6 +2414,9 @@ object FletchingTables {
                 level = 71,
                 xp = 8.2,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_moonlight_antelope_bolt_from_hunting_antelopemoon_horn",
@@ -1816,6 +2426,8 @@ object FletchingTables {
                 level = 72,
                 xp = 12.1,
                 ticks = 3,
+                message = "You fletch {count} bolts.",
+                menu = 22,
             ),
             Recipe(
                 "dbrow.fletching_xbows_bolt_tips_onyx_from_onyx",
@@ -1825,6 +2437,9 @@ object FletchingTables {
                 level = 73,
                 xp = 9.4,
                 ticks = 5,
+                message = "You use your chisel to fletch small bolt tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             Recipe(
                 "dbrow.fletching_atlatl_dart_tips_from_custodian_broken_antler",
@@ -1834,6 +2449,9 @@ object FletchingTables {
                 level = 74,
                 xp = 10.0,
                 ticks = 4,
+                message = "You chisel the antler into {count} dart tips.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
             // Wiki reports 0 ticks for this row - inherited data, not a defaulted blank - so this
             // chisel action plays no animation.
@@ -1845,6 +2463,8 @@ object FletchingTables {
                 level = 78,
                 xp = 120.0,
                 ticks = 0,
+                message = "You carve the fang into a blowpipe.",
+                sound = "synth.chisel",
             ),
             // Chiselling the antler with a Hunters' crossbow held upgrades the crossbow, so this
             // shares its trigger - and its make-X menu - with the antler's bolt-tip row above.
@@ -1856,6 +2476,19 @@ object FletchingTables {
                 level = 74,
                 xp = 0.0,
                 ticks = 0,
+                message = "You attach the antler to the crossbow.",
+            ),
+            Recipe(
+                "dbrow.fletching_ascension_bolts_from_ascension_shards",
+                listOf("obj.ascension_shards" to 1),
+                "obj.ascension_bolts",
+                10,
+                level = 86,
+                xp = 140.0,
+                ticks = 2,
+                message = "You chisel the shard into {count} bolts.",
+                menu = 22,
+                sound = "synth.chisel",
             ),
         )
 
@@ -1869,6 +2502,8 @@ object FletchingTables {
                 level = 5,
                 xp = 6.0,
                 ticks = 2,
+                message = "You attach arrowtips to {count} flighted ogre arrows.",
+                menu = 2,
             ),
             Recipe(
                 "dbrow.fletching_zogre_brutal_bronze_from_nails_bronze",
@@ -1878,6 +2513,8 @@ object FletchingTables {
                 level = 7,
                 xp = 8.4,
                 ticks = 2,
+                message = "You hammer the nails into {count} flighted ogre arrows.",
+                menu = 2,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1891,6 +2528,8 @@ object FletchingTables {
                 level = 9,
                 xp = 12.0,
                 ticks = 2,
+                message = "You attach the limbs to the stock.",
+                menu = 22,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1901,6 +2540,8 @@ object FletchingTables {
                 level = 18,
                 xp = 15.6,
                 ticks = 2,
+                message = "You hammer the nails into {count} flighted ogre arrows.",
+                menu = 2,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1914,6 +2555,8 @@ object FletchingTables {
                 level = 24,
                 xp = 32.0,
                 ticks = 2,
+                message = "You attach the limbs to the stock.",
+                menu = 22,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1924,6 +2567,8 @@ object FletchingTables {
                 level = 33,
                 xp = 30.6,
                 ticks = 2,
+                message = "You hammer the nails into {count} flighted ogre arrows.",
+                menu = 2,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1934,6 +2579,8 @@ object FletchingTables {
                 level = 38,
                 xp = 39.0,
                 ticks = 2,
+                message = "You hammer the nails into {count} flighted ogre arrows.",
+                menu = 2,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1947,6 +2594,8 @@ object FletchingTables {
                 level = 39,
                 xp = 44.0,
                 ticks = 2,
+                message = "You attach the limbs to the stock.",
+                menu = 22,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1957,6 +2606,8 @@ object FletchingTables {
                 level = 46,
                 xp = 54.0,
                 ticks = 2,
+                message = "You attach the limbs to the stock.",
+                menu = 22,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1967,6 +2618,8 @@ object FletchingTables {
                 level = 49,
                 xp = 45.0,
                 ticks = 2,
+                message = "You hammer the nails into {count} flighted ogre arrows.",
+                menu = 2,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1980,6 +2633,8 @@ object FletchingTables {
                 level = 54,
                 xp = 64.0,
                 ticks = 2,
+                message = "You attach the limbs to the stock.",
+                menu = 22,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -1993,6 +2648,8 @@ object FletchingTables {
                 level = 61,
                 xp = 82.0,
                 ticks = 2,
+                message = "You attach the limbs to the stock.",
+                menu = 22,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -2003,6 +2660,8 @@ object FletchingTables {
                 level = 62,
                 xp = 61.2,
                 ticks = 2,
+                message = "You hammer the nails into {count} flighted ogre arrows.",
+                menu = 2,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -2013,6 +2672,8 @@ object FletchingTables {
                 level = 69,
                 xp = 100.0,
                 ticks = 2,
+                message = "You attach the limbs to the stock.",
+                menu = 22,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -2023,6 +2684,8 @@ object FletchingTables {
                 level = 77,
                 xp = 75.0,
                 ticks = 2,
+                message = "You hammer the nails into {count} flighted ogre arrows.",
+                menu = 2,
                 tool = "obj.hammer",
             ),
             Recipe(
@@ -2036,7 +2699,71 @@ object FletchingTables {
                 level = 78,
                 xp = 135.0,
                 ticks = 2,
+                message = "You attach the limbs to the stock.",
+                menu = 22,
                 tool = "obj.hammer",
+            ),
+            Recipe(
+                "dbrow.fletching_ballista_incomplete_light_from_ballista_limbs",
+                listOf("obj.ballista_frame_light" to 1, "obj.ballista_limbs" to 1),
+                "obj.ballista_incomplete_light",
+                1,
+                level = 47,
+                xp = 15.0,
+                ticks = 0,
+                message = "You attach the limbs to the frame.",
+                tool = "obj.hammer",
+            ),
+            Recipe(
+                "dbrow.fletching_ballista_unstrung_light_from_ballista_spring",
+                listOf("obj.ballista_incomplete_light" to 1, "obj.ballista_spring" to 1),
+                "obj.ballista_unstrung_light",
+                1,
+                level = 47,
+                xp = 15.0,
+                ticks = 0,
+                message = "You fit the spring to the ballista.",
+            ),
+            Recipe(
+                "dbrow.fletching_light_ballista_from_ballista_rope",
+                listOf("obj.ballista_rope" to 1, "obj.ballista_unstrung_light" to 1),
+                "obj.light_ballista",
+                1,
+                level = 47,
+                xp = 300.0,
+                ticks = 0,
+                message = "You string the ballista with the monkey tail.",
+            ),
+            Recipe(
+                "dbrow.fletching_ballista_incomplete_heavy_from_ballista_limbs",
+                listOf("obj.ballista_frame_heavy" to 1, "obj.ballista_limbs" to 1),
+                "obj.ballista_incomplete_heavy",
+                1,
+                level = 72,
+                xp = 30.0,
+                ticks = 0,
+                message = "You attach the limbs to the frame.",
+                tool = "obj.hammer",
+            ),
+            Recipe(
+                "dbrow.fletching_ballista_unstrung_heavy_from_ballista_spring",
+                listOf("obj.ballista_incomplete_heavy" to 1, "obj.ballista_spring" to 1),
+                "obj.ballista_unstrung_heavy",
+                1,
+                level = 72,
+                xp = 30.0,
+                ticks = 0,
+                message = "You fit the spring to the ballista.",
+            ),
+            Recipe(
+                "dbrow.fletching_heavy_ballista_from_ballista_rope",
+                listOf("obj.ballista_rope" to 1, "obj.ballista_unstrung_heavy" to 1),
+                "obj.heavy_ballista",
+                1,
+                level = 72,
+                xp = 600.0,
+                ticks = 0,
+                message = "You string the ballista with the monkey tail.",
             ),
         )
 }

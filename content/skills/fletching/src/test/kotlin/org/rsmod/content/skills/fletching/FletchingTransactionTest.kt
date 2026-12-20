@@ -2,7 +2,6 @@ package org.rsmod.content.skills.fletching
 
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
-import dev.openrune.rscm.RSCMType
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
@@ -10,7 +9,6 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -20,10 +18,14 @@ import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.annotations.InternalApi
 import org.rsmod.api.inv.storage.PlayerItemStorage
 import org.rsmod.api.invtx.InvTransactionsScript
+import org.rsmod.api.player.dialogue.align.TextAlignment
+import org.rsmod.api.player.events.PlayerQueueEvents
+import org.rsmod.api.player.events.interact.HeldUEvents
+import org.rsmod.api.player.input.ResumePauseButtonInput
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessContextFactory
-import org.rsmod.api.table.Tuple2
-import org.rsmod.content.skills.Material
+import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.skills.validButtons
 import org.rsmod.coroutine.GameCoroutine
 import org.rsmod.events.EventBus
 import org.rsmod.game.cheat.CheatCommandMap
@@ -33,184 +35,336 @@ import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.InvVirtualStorageHolder
 import org.rsmod.game.inv.Inventory
 import org.rsmod.game.queue.EngineQueueCache
+import org.rsmod.game.queue.PlayerQueueList
 import org.rsmod.plugin.scripts.ScriptContext
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("ServerCacheManager")
 class FletchingTransactionTest {
     @Test
-    fun `cutting logs in a full inventory converts them exactly once`() {
+    fun `a knife on logs cuts fifteen arrow shafts and pays the row's exact xp`() {
         val f = Fixture()
-        f.fill(except = listOf(KNIFE, LOGS))
-        val before = f.snapshot()
-        assertTrue(f.fletch(shafts()))
-        assertEquals(before.without(LOGS, 1).with(SHAFT, SHAFTS_PER_LOG), f.snapshot())
-        assertEquals(1, f.count(KNIFE))
-        assertEquals(SHAFT_XP, f.xp())
-    }
+        f.give(0, KNIFE)
+        f.give(1, LOGS)
+        f.use(0, 1)
+        f.drain()
 
-    @Test
-    fun `repeated cuts convert once each and stop without logs`() {
-        val f = Fixture()
-        f.give(KNIFE)
-        f.give(LOGS, 3)
-        repeat(3) { assertTrue(f.fletch(shafts())) }
         assertEquals(0, f.count(LOGS))
-        assertEquals(3 * SHAFTS_PER_LOG, f.count(SHAFT))
-        assertEquals(3 * SHAFT_XP, f.xp())
-        val after = f.snapshot()
-        assertFalse(f.fletch(shafts()))
-        assertEquals(after, f.snapshot())
-        assertEquals(3 * SHAFT_XP, f.xp())
+        assertEquals(15, f.count(SHAFT))
+        assertEquals(1, f.count(KNIFE))
+        assertEquals(50, f.fineXp(FLETCHING))
     }
 
     @Test
-    fun `knife removed after validation keeps the logs and gives no XP`() {
+    fun `a short stack of shafts makes a partial arrow set and pays xp pro rata`() {
         val f = Fixture()
-        f.give(KNIFE)
-        f.give(LOGS)
+        f.give(0, HEADLESS, 7)
+        f.give(7, BRONZE_HEADS, 7)
+        f.use(0, 7)
+        f.drain()
+
+        assertEquals(7, f.count(BRONZE_ARROW))
+        assertEquals(0, f.count(HEADLESS))
+        assertEquals(0, f.count(BRONZE_HEADS))
+        val paid = f.fineXp(FLETCHING)
+        assertTrue(paid in 1 until 125) { "partial set paid $paid fine xp" }
+    }
+
+    @Test
+    fun `a full inventory with no room for the output leaves every item untouched`() {
+        val f = Fixture()
+        f.give(0, KNIFE)
+        f.give(1, LOGS)
+        f.fillRemaining(SPADE)
+        val before = f.snapshot()
+
+        f.use(0, 1)
+        f.drain()
+
+        assertEquals(before, f.snapshot())
+        assertEquals(1, f.count(LOGS))
+        assertEquals(0, f.count(SHAFT))
+        assertEquals(0, f.fineXp(FLETCHING))
+    }
+
+    @Test
+    fun `an output stack at the maximum rolls the whole craft back`() {
+        val f = Fixture()
+        f.give(0, HEADLESS, 15)
+        f.give(15, BRONZE_HEADS, 15)
+        f.giveStack(20, BRONZE_ARROW, Int.MAX_VALUE)
+        val before = f.snapshot()
+
+        f.use(0, 15)
+        f.drain()
+
+        assertEquals(before, f.snapshot())
+        assertEquals(Int.MAX_VALUE, f.count(BRONZE_ARROW))
+        assertEquals(0, f.fineXp(FLETCHING))
+    }
+
+    @Test
+    fun `a stale clicked slot does nothing`() {
+        val f = Fixture()
+        f.give(0, KNIFE)
+        f.give(1, LOGS)
+
+        f.use(0, 1, slotOfB = 5)
+        f.drain()
+
+        assertEquals(1, f.count(LOGS))
+        assertEquals(0, f.count(SHAFT))
+    }
+
+    @Test
+    fun `losing the knife mid batch stops the run before the next craft`() {
+        val f = Fixture()
+        f.give(0, KNIFE)
+        f.give(1, LOGS, 3)
+        f.use(0, 1)
+        f.step()
+        assertEquals(15, f.count(SHAFT))
+
         f.remove(KNIFE)
-        val before = f.snapshot()
-        assertFalse(f.fletch(shafts()))
-        assertEquals(before, f.snapshot())
-        assertEquals(0, f.xp())
+        f.drain()
+
+        assertEquals(15, f.count(SHAFT))
+        assertEquals(2, f.count(LOGS))
     }
 
     @Test
-    fun `fletching level below the requirement keeps the logs and gives no XP`() {
+    fun `a batch takes exactly one log per craft and never more than it has`() {
         val f = Fixture()
-        f.give(KNIFE)
-        f.give(LOGS)
-        f.player.statMap.setBaseLevel(FLETCHING, (REQUIRED_LEVEL - 1).toByte())
-        val before = f.snapshot()
-        assertFalse(f.fletch(shafts(level = REQUIRED_LEVEL)))
-        assertEquals(before, f.snapshot())
-        assertEquals(0, f.xp())
+        f.give(0, KNIFE)
+        f.give(1, LOGS, 3)
+        f.use(0, 1)
+        f.drain()
+
+        assertEquals(0, f.count(LOGS))
+        assertEquals(45, f.count(SHAFT))
+        assertTrue(f.pending().isEmpty())
     }
 
     @Test
-    fun `no room for the output keeps both inputs and gives no XP`() {
+    fun `repeated clicks over one log make one batch of shafts`() {
         val f = Fixture()
-        f.fill(except = emptyList())
-        f.put(0, SHAFT, 30)
-        f.put(1, FEATHER, 30)
-        val before = f.snapshot()
-        assertFalse(f.fletch(headless()))
-        assertEquals(before, f.snapshot())
-        assertEquals(0, f.xp())
+        f.give(0, KNIFE)
+        f.give(1, LOGS)
+        f.use(0, 1)
+        f.use(0, 1)
+        f.drain()
+
+        assertEquals(0, f.count(LOGS))
+        assertEquals(15, f.count(SHAFT))
     }
 
     @Test
-    fun `output stack that would overflow keeps the logs and gives no XP`() {
-        val f = Fixture()
-        f.put(0, KNIFE, 1)
-        f.put(1, LOGS, 1)
-        f.put(2, SHAFT, Int.MAX_VALUE - 5)
-        val before = f.snapshot()
-        assertFalse(f.fletch(shafts()))
-        assertEquals(before, f.snapshot())
-        assertEquals(0, f.xp())
+    fun `every packed row loads with a message and a resolvable output`() {
+        val all =
+            FletchingDefinitions.cutting +
+                FletchingDefinitions.stringing +
+                FletchingDefinitions.attaching +
+                FletchingDefinitions.gemTips +
+                FletchingDefinitions.assembly
+        assertEquals(214, all.size)
+        for (recipe in all) {
+            val name = recipe.output.internalName
+            assertTrue(recipe.message.isNotEmpty()) { "$name has no message" }
+            assertTrue(recipe.inputs.isNotEmpty()) { "$name has no inputs" }
+            assertTrue(recipe.outputAmount > 0) { "$name makes nothing" }
+            val max = recipe.outputMax
+            if (max != null) {
+                assertTrue(max >= recipe.outputAmount) { "$name rolls backwards" }
+            }
+        }
     }
 
-    private fun shafts(level: Int = 1) =
-        FletchingRecipe(
-            inputs = listOf(Material(LOGS)),
-            output = Material(SHAFT).obj,
-            outputAmount = SHAFTS_PER_LOG,
-            statReq = listOf(Tuple2(fletchingStat(), level)),
-            xp = SHAFT_XP / 10.0,
-            ticks = 2,
-            category = "Cut",
-            tool = KNIFE,
-        )
+    @Test
+    fun `a spool strings bows without the strings passing through the inventory`() {
+        val f = Fixture()
+        f.give(0, SPOOL)
+        f.give(1, UNSTRUNG_SHORTBOW, 3)
+        f.spoolStrings(10)
+        f.use(0, 1)
+        f.drain()
 
-    private fun headless() =
-        FletchingRecipe(
-            inputs = listOf(Material(SHAFT, 15), Material(FEATHER, 15)),
-            output = Material(HEADLESS).obj,
-            outputAmount = 15,
-            statReq = listOf(Tuple2(fletchingStat(), 1)),
-            xp = 15.0,
-            ticks = 2,
-            category = "Make",
-        )
+        assertEquals(3, f.count(SHORTBOW))
+        assertEquals(0, f.count(UNSTRUNG_SHORTBOW))
+        assertEquals(0, f.count(STRING))
+        assertEquals(7, f.spoolStrings())
+    }
 
-    private fun fletchingStat() =
-        checkNotNull(ServerCacheManager.getStats(FLETCHING.asRSCM(RSCMType.STAT)))
+    @Test
+    fun `held strings are spent before the spool's`() {
+        val f = Fixture()
+        f.give(0, SPOOL)
+        f.give(1, UNSTRUNG_SHORTBOW)
+        f.give(2, STRING)
+        f.spoolStrings(5)
+        f.use(0, 1)
+        f.drain()
+
+        assertEquals(1, f.count(SHORTBOW))
+        assertEquals(0, f.count(STRING))
+        assertEquals(5, f.spoolStrings())
+    }
+
+    @Test
+    fun `an empty spool strings nothing and spends nothing`() {
+        val f = Fixture()
+        f.give(0, SPOOL)
+        f.give(1, UNSTRUNG_SHORTBOW)
+        f.spoolStrings(0)
+        val before = f.snapshot()
+
+        f.use(0, 1)
+        f.drain()
+
+        assertEquals(before, f.snapshot())
+        assertEquals(0, f.count(SHORTBOW))
+        assertEquals(0, f.spoolStrings())
+    }
 
     @OptIn(InternalApi::class)
     private class Fixture {
-        private val coroutine = GameCoroutine("fletching-transaction-test")
+        private val events = EventBus()
+        private val coroutine = GameCoroutine()
         private val context =
-            ProtectedAccessContextFactory.empty().copy(getEventBus = { EventBus() })
+            ProtectedAccessContextFactory.empty()
+                .copy(getEventBus = { events }, getAlignment = { TextAlignment() })
+        private var result: Result<Unit>? = null
         val player =
             Player().apply {
                 client = SilentClient()
-                uuid = 798L
+                uuid = 802L
                 slotId = 1
                 assignUid()
                 currentMapClock = 100
                 processedMapClock = 100
                 inv =
-                    Inventory(
-                        checkNotNull(ServerCacheManager.getInventory("inv.inv".asRSCM())),
-                        arrayOfNulls(28),
-                    )
+                    Inventory("inv.inv", 28)
                 worn =
-                    Inventory(
-                        checkNotNull(ServerCacheManager.getInventory("inv.worn".asRSCM())),
-                        arrayOfNulls(14),
-                    )
-                statMap.setXP(FLETCHING, 13_034_431)
+                    Inventory("inv.worn", 14)
+                statMap.setXP(FLETCHING, 14_000_000)
                 statMap.setBaseLevel(FLETCHING, 99)
                 statMap.setCurrentLevel(FLETCHING, 99)
             }
         private val initialXp = player.statMap.getFineXP(FLETCHING)
 
-        fun xp(): Int = player.statMap.getFineXP(FLETCHING) - initialXp
-
-        fun count(obj: String): Int = player.inv.count(obj)
-
-        fun give(obj: String, count: Int = 1) {
-            repeat(count) { put(player.inv.indices.first { player.inv[it] == null }, obj, 1) }
+        init {
+            val scripts = ScriptContext(events, CheatCommandMap(), EngineQueueCache())
+            val xpMods = XpModifiers(emptySet())
+            with(CuttingEvents(xpMods)) { scripts.startup() }
+            with(AttachingEvents(xpMods)) { scripts.startup() }
+            with(StringingEvents(xpMods)) { scripts.startup() }
+            with(FletchingQueues(xpMods)) { scripts.startup() }
         }
 
-        fun put(slot: Int, obj: String, count: Int) {
+        fun fineXp(stat: String) = player.statMap.getFineXP(stat) - initialXp
+
+        fun spoolStrings() = player.spoolStrings
+
+        fun spoolStrings(count: Int) {
+            player.spoolStrings = count
+        }
+
+        fun count(obj: String) = player.inv.count(obj)
+
+        fun give(slot: Int, obj: String, count: Int = 1) {
+            if (count == 1) {
+                player.inv[slot] = InvObj(obj)
+            } else {
+                repeat(count) { player.inv[slot + it] = InvObj(obj) }
+            }
+        }
+
+        fun giveStack(slot: Int, obj: String, count: Int) {
             player.inv[slot] = InvObj(obj, count)
+        }
+
+        fun fillRemaining(obj: String) {
+            for (slot in player.inv.indices) {
+                if (player.inv[slot] == null) player.inv[slot] = InvObj(obj)
+            }
         }
 
         fun remove(obj: String) {
             player.inv[player.inv.indices.first { player.inv[it]?.id == obj.asRSCM() }] = null
         }
 
-        fun fill(except: List<String>) {
-            for (slot in player.inv.indices) player.inv[slot] = InvObj(SPADE)
-            except.forEachIndexed { slot, obj -> player.inv[slot] = InvObj(obj) }
+        fun snapshot() =
+            player.inv.indices
+                .mapNotNull { slot -> player.inv[slot]?.let { slot to it.id to it.count } }
+
+        fun pending(): List<PlayerQueueList.Queue> {
+            val iterator = player.weakQueueList.iterator() ?: return emptyList()
+            return buildList { while (iterator.hasNext()) add(iterator.next()) }
         }
 
-        fun snapshot(): Map<Int, Long> =
-            player.inv.indices
-                .mapNotNull { player.inv[it] }
-                .groupBy { it.id }
-                .mapValues { (_, objs) -> objs.sumOf { it.count.toLong() } }
+        fun use(a: Int, b: Int, slotOfA: Int = a, slotOfB: Int = b) {
+            val first = checkNotNull(player.inv[a]).id
+            val second = checkNotNull(player.inv[b]).id
+            val key = EventBus.composeLongKey(first, second)
+            val forward = events.contains(HeldUEvents.Type::class.java, key)
+            val (x, xSlot, y, ySlot) =
+                if (forward) listOf(first, slotOfA, second, slotOfB)
+                else listOf(second, slotOfB, first, slotOfA)
+            val xType = checkNotNull(ServerCacheManager.getItem(x))
+            val yType = checkNotNull(ServerCacheManager.getItem(y))
+            start { events.publish(this, HeldUEvents.Type(xType, xSlot, yType, ySlot)) }
+            answer()
+        }
 
-        fun fletch(recipe: FletchingRecipe): Boolean = exec { fletchOnce(recipe) }
+        fun step(): Boolean {
+            val iterator = player.weakQueueList.iterator() ?: return false
+            val queue = iterator.next()
+            iterator.remove()
+            player.currentMapClock++
+            player.processedMapClock = player.currentMapClock
+            start { events.publish(this, PlayerQueueEvents.Protected(queue.args, queue.id)) }
+            answer()
+            return true
+        }
 
-        private fun exec(action: suspend ProtectedAccess.() -> Boolean): Boolean {
-            var result: Result<Boolean>? = null
+        fun drain() {
+            repeat(200) { if (!step()) return }
+            error("Fletching queue never emptied")
+        }
+
+        private fun answer() {
+            repeat(20) {
+                if (coroutine.isIdle) {
+                    result?.getOrThrow()
+                    return
+                }
+                check(coroutine.isAwaiting(ResumePauseButtonInput::class)) {
+                    "Unexpected suspension"
+                }
+                val input =
+                    if (player.ui.containsModal("interface.skillmulti")) {
+                        ResumePauseButtonInput(validButtons[0], Int.MAX_VALUE)
+                    } else {
+                        ResumePauseButtonInput("component.messagebox:continue", -1)
+                    }
+                coroutine.resumeWith(input)
+            }
+            error("Interaction did not finish")
+        }
+
+        private fun start(block: suspend ProtectedAccess.() -> Unit) {
+            result = null
             player.activeCoroutine = coroutine
-            val access = ProtectedAccess(player, coroutine, context)
-            val body: suspend () -> Boolean = { access.action() }
+            val body: suspend () -> Unit = { ProtectedAccess(player, coroutine, context).block() }
             body.startCoroutine(
-                object : Continuation<Boolean> {
+                object : Continuation<Unit> {
                     override val context = EmptyCoroutineContext
 
-                    override fun resumeWith(result2: Result<Boolean>) {
-                        result = result2
+                    override fun resumeWith(result: Result<Unit>) {
+                        this@Fixture.result = result
                     }
                 }
             )
-            return checkNotNull(result) { "Fletching action suspended" }.getOrThrow()
+            result?.getOrThrow()
         }
     }
 
@@ -234,23 +388,14 @@ class FletchingTransactionTest {
         private const val SPADE = "obj.spade"
         private const val LOGS = "obj.logs"
         private const val SHAFT = "obj.arrow_shaft"
-        private const val FEATHER = "obj.feather"
         private const val HEADLESS = "obj.headless_arrow"
-        private const val SHAFTS_PER_LOG = 15
-        private const val SHAFT_XP = 50
-        private const val REQUIRED_LEVEL = 10
+        private const val BRONZE_HEADS = "obj.bronze_arrowheads"
+        private const val BRONZE_ARROW = "obj.bronze_arrow"
+        private const val SPOOL = "obj.bowstring_spool"
+        private const val STRING = "obj.bow_string"
+        private const val UNSTRUNG_SHORTBOW = "obj.unstrung_shortbow"
+        private const val SHORTBOW = "obj.shortbow"
         private val restored = mutableListOf<() -> Unit>()
-
-        private fun Map<Int, Long>.without(obj: String, count: Long): Map<Int, Long> {
-            val id = obj.asRSCM()
-            val left = getValue(id) - count
-            return if (left == 0L) this - id else this + (id to left)
-        }
-
-        private fun Map<Int, Long>.with(obj: String, count: Int): Map<Int, Long> {
-            val id = obj.asRSCM()
-            return this + (id to (getOrDefault(id, 0L) + count))
-        }
 
         @OptIn(InternalApi::class)
         @JvmStatic

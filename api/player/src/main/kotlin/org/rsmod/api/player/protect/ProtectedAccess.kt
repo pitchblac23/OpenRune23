@@ -135,6 +135,7 @@ import org.rsmod.api.player.ui.ifSetObj
 import org.rsmod.api.player.ui.ifSetPlayerHead
 import org.rsmod.api.player.ui.ifSetRotateSpeed
 import org.rsmod.api.player.ui.ifSetText
+import org.rsmod.api.player.ui.resetMessageboxChatState
 import org.rsmod.api.player.vars.VarPlayerIntMapDelegate
 import org.rsmod.api.player.vars.disarmRunAutoEnable
 import org.rsmod.api.player.vars.resyncVar
@@ -443,7 +444,7 @@ public class ProtectedAccess(
     }
 
     public fun transmog(npcType: String) {
-        player.transmog = ServerCacheManager.getNpc(npcType.asRSCM(RSCMType.NPC))
+        player.transmog = ServerCacheManager.getNpc(npcType)
     }
 
     public fun resetTransmog() {
@@ -2026,7 +2027,7 @@ public class ProtectedAccess(
      */
     public suspend fun delayBySeq(anim: String, extra: Int = 0) {
         val cycles =
-            ServerCacheManager.getAnim(anim.asRSCM(RSCMType.SEQ))?.totalDelay ?: (2 + extra)
+            ServerCacheManager.getAnim(anim)?.totalDelay ?: (2 + extra)
         require(cycles > 0) { "`cycles` must be greater than 0. (cycles=$cycles)" }
         val modal = player.ui.getModalOrNull("component.toplevel_osrs_stretch:mainmodal")
         player.delay(cycles)
@@ -2165,6 +2166,7 @@ public class ProtectedAccess(
         val modal = player.ui.getModalOrNull("component.chatbox:chatmodal")
         val input = coroutine.pause(ResumePauseButtonInput::class)
         resumePauseButtonWithProtectedAccess(input, modal, "component.messagebox:continue")
+        player.resetMessageboxChatState()
     }
 
     /**
