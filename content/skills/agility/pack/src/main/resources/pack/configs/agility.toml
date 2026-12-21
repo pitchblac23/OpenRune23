@@ -1,0 +1,96 @@
+# Rooftop course lap counts (kept between logins).
+[[varp]]
+id = "varp.agility_laps_draynor"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+id = "varp.agility_laps_alkharid"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+id = "varp.agility_laps_varrock"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+id = "varp.agility_laps_canifis"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+id = "varp.agility_laps_falador"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+id = "varp.agility_laps_seers"
+scope = "Perm"
+transmit = "Never"
+
+# Which course the player is on and how many obstacles in a row they have crossed this lap.
+[[varp]]
+id = "varp.agility_rooftop_progress"
+scope = "Temp"
+transmit = "Never"
+
+# Walking a tightrope (live: human_walk_logbalance 762, ready 763).
+[[bas]]
+isServerOnly = true
+id = "bas.agility_tightrope"
+readyAnim = "seq.human_walk_logbalance_ready"
+turnOnSpot = "seq.human_walk_logbalance_ready"
+walkForward = "seq.human_walk_logbalance"
+walkBack = "seq.human_walk_logbalance"
+walkLeft = "seq.human_walk_logbalance"
+walkRight = "seq.human_walk_logbalance"
+running = "seq.human_walk_logbalance"
+
+# Shuffling sideways along a narrow wall or ledge (live: human_walk_sidestepl 756, ready 757).
+[[bas]]
+isServerOnly = true
+id = "bas.agility_sidestep"
+readyAnim = "seq.human_ready_sidestepl"
+turnOnSpot = "seq.human_ready_sidestepl"
+walkForward = "seq.human_walk_sidestepl"
+walkBack = "seq.human_walk_sidestepl"
+walkLeft = "seq.human_walk_sidestepl"
+walkRight = "seq.human_walk_sidestepl"
+running = "seq.human_walk_sidestepl"
+
+# Treading water after slipping off a stepping stone (live: human_drowning 765).
+[[bas]]
+isServerOnly = true
+id = "bas.agility_drowning"
+readyAnim = "seq.human_drowning"
+turnOnSpot = "seq.human_drowning"
+walkForward = "seq.human_drowning"
+walkBack = "seq.human_drowning"
+walkLeft = "seq.human_drowning"
+walkRight = "seq.human_drowning"
+running = "seq.human_drowning"
+
+# Swimming back to the bank (live: human_swim 772 for every slot).
+[[bas]]
+isServerOnly = true
+id = "bas.agility_swim"
+readyAnim = "seq.human_swim"
+turnOnSpot = "seq.human_swim"
+walkForward = "seq.human_swim"
+walkBack = "seq.human_swim"
+walkLeft = "seq.human_swim"
+walkRight = "seq.human_swim"
+running = "seq.human_swim"
+
+# Climbing a rock face (live: human_climbing 737, ready 738).
+[[bas]]
+isServerOnly = true
+id = "bas.agility_climbing"
+readyAnim = "seq.human_climbing_ready"
+turnOnSpot = "seq.human_climbing"
+walkForward = "seq.human_climbing"
+walkBack = "seq.human_climbing"
+walkLeft = "seq.human_climbing"
+walkRight = "seq.human_climbing"
+running = "seq.human_climbing"

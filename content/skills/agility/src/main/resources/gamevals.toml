@@ -1,0 +1,15 @@
+[gamevals.varp]
+agility_laps_draynor = 61500
+agility_laps_alkharid = 61501
+agility_laps_varrock = 61502
+agility_rooftop_progress = 61503
+agility_laps_canifis = 61504
+agility_laps_falador = 61505
+agility_laps_seers = 61506
+
+[gamevals.bas]
+agility_tightrope = 20
+agility_sidestep = 21
+agility_drowning = 22
+agility_swim = 23
+agility_climbing = 24
