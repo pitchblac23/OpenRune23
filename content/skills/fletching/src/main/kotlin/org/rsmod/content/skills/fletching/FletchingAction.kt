@@ -46,7 +46,7 @@ private fun ProtectedAccess.hasStatReqs(reqs: List<Tuple2<StatType, Int>>): Bool
     reqs.all { statBase(it.t0.internalName) >= it.t1 }
 
 private suspend fun ProtectedAccess.meetsRequirements(recipe: FletchingRecipe): Boolean {
-    if (!meetsStatReqs(recipe.statReq)) return false
+    if (!meetsStatReqs(recipe)) return false
     if (!hasSlayerUnlock(recipe)) {
         mesbox("You don't know how to make that. A Slayer master could teach you.")
         return false
@@ -60,17 +60,75 @@ private suspend fun ProtectedAccess.meetsRequirements(recipe: FletchingRecipe): 
     return true
 }
 
-private suspend fun ProtectedAccess.meetsStatReqs(reqs: List<Tuple2<StatType, Int>>): Boolean {
-    for (req in reqs) {
+/**
+ * Live has several wordings for being under the level:
+ * - Knife on logs: a two-item box with the logs and the product, "You need a Fletching level of
+ *   at least 5 to make a shortbow." / "...at least 3 to make javelin shafts."
+ * - Crossbow stock (also knife on logs): a plain box, "You need a Fletching level of 9 to do that."
+ * - Arrow shafts (knife on logs): two-item box with the logs and the shafts, no "at least",
+ *   "You need a Fletching level of 15 to make arrow shafts from those logs." The level is per log.
+ * - Shields (oak logs and up): a plain box with the item name in blue, "You need a Fletching skill
+ *   of 27 or above to make a Oak shield." The "a" stays "a" even before a vowel.
+ * - Arrowtips on headless arrows: a plain box, "You need a Fletching level of 15 to make iron
+ *   arrows." Used for every other recipe until live shows otherwise.
+ */
+private suspend fun ProtectedAccess.meetsStatReqs(recipe: FletchingRecipe): Boolean {
+    for (req in recipe.statReq) {
         val stat = req.t0
         val level = req.t1
         if (statBase(stat.internalName) < level) {
             val name = stat.displayName.ifEmpty { stat.internalName.removePrefix("stat.") }
-            mesbox("You need a $name level of $level.")
+            val product = recipe.productName()
+            val material = recipe.inputs.firstOrNull()?.obj?.internalName
+            when {
+                recipe.isBowStringing() -> mes("You need level $level $name to string that bow.")
+                recipe.isCrossbowStock() -> mesbox("You need a $name level of $level to do that.")
+                recipe.isArrowShafts() && material != null ->
+                    doubleobjbox(
+                        material,
+                        recipe.output.internalName,
+                        "You need a $name level of $level to make arrow shafts from those logs.",
+                    )
+                recipe.isShield() ->
+                    mesbox(
+                        "You need a $name skill of $level or above to make a " +
+                            "<col=0000ff>${recipe.output.name}</col>."
+                    )
+                recipe.tool != null && material != null ->
+                    doubleobjbox(
+                        material,
+                        recipe.output.internalName,
+                        "You need a $name level of at least $level to make $product.",
+                    )
+                else -> mesbox("You need a $name level of $level to make $product.")
+            }
             return false
         }
     }
     return true
+}
+
+private fun FletchingRecipe.isCrossbowStock(): Boolean =
+    output.name.lowercase().endsWith("stock")
+
+private fun FletchingRecipe.isArrowShafts(): Boolean =
+    output.name.lowercase().startsWith("arrow shaft")
+
+private fun FletchingRecipe.isBowStringing(): Boolean =
+    inputs.any { it.obj.internalName == BOW_STRING }
+
+private fun FletchingRecipe.isShield(): Boolean = output.name.lowercase().endsWith("shield")
+
+/**
+ * "a shortbow" for Shortbow (u), "javelin shafts" and "iron arrows" for batches, as on live.
+ */
+private fun FletchingRecipe.productName(): String {
+    val name = output.name.lowercase().removeSuffix(" (u)").trim()
+    if (outputAmount > 1 || outputMax != null) {
+        return if (name.endsWith("s")) name else "${name}s"
+    }
+    val article = if (name.firstOrNull()?.let { it in "aeiou" } == true) "an" else "a"
+    return "$article $name"
 }
 
 private fun ProtectedAccess.hasSlayerUnlock(recipe: FletchingRecipe): Boolean {
@@ -147,7 +205,10 @@ suspend fun ProtectedAccess.openFletchMenu(
     val held = recipes.map { it.withHeldFeather(inv, preferredFeather) }
     val affordable =
         held
-            .filter { hasRequirements(it) && it.craftsAvailable(inv, spoolSupply()) > 0 }
+            // Level-locked options stay in the menu, as on live; picking one gives the level
+            // message from startFletching. Slayer and quest locks are still hidden.
+            .filter { hasSlayerUnlock(it) && hasReachedQuest(it) }
+            .filter { it.craftsAvailable(inv, spoolSupply()) > 0 }
             .sortedWith(compareBy({ it.menuSlot }, { it.fletchingLevel() }))
     val candidates = affordable.filter { it.hasTool(inv) }
     if (candidates.isEmpty()) {
