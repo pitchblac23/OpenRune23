@@ -3,9 +3,9 @@ fossil_underwater_rewards = 63048
 fossil_underwater_currents = 63049
 
 [gamevals.dbrow]
-shop_currency_mermaid_tears = 63504
-fossil_underwater_rewards = 63505
-fossil_underwater_currents = 63506
+shop_currency_mermaid_tears = 63837
+fossil_underwater_rewards = 63838
+fossil_underwater_currents = 63840
 
 [gamevals.varp]
 fossil_underwater_state = 63190

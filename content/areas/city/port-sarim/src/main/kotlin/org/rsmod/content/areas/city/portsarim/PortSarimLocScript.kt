@@ -52,8 +52,6 @@ class PortSarimLocScript @Inject constructor(private val locRepo: LocRepository)
         playerMove(dest)
     }
 
-    }
-
     private suspend fun ProtectedAccess.climbStile(stile: BoundLocInfo) {
         val alongZ = stile.angle == LocAngle.West || stile.angle == LocAngle.East
         val near = stile.coords

@@ -4,6 +4,8 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
+import org.rsmod.api.droptable.ClueScrollDrops
+import org.rsmod.api.droptable.ClueTier
 import org.rsmod.api.droptable.rollCount
 import org.rsmod.api.enums.HallowedEnums.hallowed_bridge_nails
 import org.rsmod.api.mechanics.toxins.impl.PlayerPoison
@@ -11,7 +13,6 @@ import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.script.onOpLoc1
-import org.rsmod.content.drops.clueScrollTransformObj
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -135,7 +136,7 @@ class SepulchreTreasureScript @Inject constructor(private val objRepo: ObjReposi
                 invAddOrDrop(objRepo, RING_OF_ENDURANCE)
             }
             if (random.of(GRAND_CLUE_CHANCE) == 0) {
-                invAddOrDrop(objRepo, clue(ELITE_CLUE))
+                clue(ELITE_CLUE)?.let { invAddOrDrop(objRepo, it) }
             }
             return
         }
@@ -143,7 +144,7 @@ class SepulchreTreasureScript @Inject constructor(private val objRepo: ObjReposi
             invAddOrDrop(objRepo, STRANGE_LOCKPICK_FULL)
         }
         if (random.of(floor.clueChance) == 0) {
-            invAddOrDrop(objRepo, clue(floor.clue.internalName))
+            clue(floor.clue.internalName)?.let { invAddOrDrop(objRepo, it) }
         }
         if (vars[floor.pageFound] == 0 && random.of(PAGE_CHANCE) == 0) {
             invAddOrDrop(objRepo, floor.page.internalName)
@@ -153,8 +154,10 @@ class SepulchreTreasureScript @Inject constructor(private val objRepo: ObjReposi
     private fun ProtectedAccess.tierFor(floor: SepulchreFloor): LootTier =
         lootTier(floor.lootTiers, random.of(floor.lootTiers.sum()))
 
-    private fun ProtectedAccess.clue(scroll: String): String =
-        player.clueScrollTransformObj(scroll) ?: scroll
+    private fun ProtectedAccess.clue(scroll: String): String? {
+        val tier = ClueTier.entries.firstOrNull { it.name.lowercase() in scroll } ?: return scroll
+        return ClueScrollDrops.resolve(player, tier)
+    }
 
     private fun lootedVarbit(loc: BoundLocInfo): String? {
         val type = ServerCacheManager.getObject(loc.id) ?: return null
