@@ -322,24 +322,7 @@ object TeleportRouteTable {
                 "Fossil Island, Underwater",
                 3734, 3893, 0,
             ),
-            Route(
-                "loc.fossil_rowboat_north",
-                1, 3734, 3893, 0,
-                "Fossil Island, Underwater",
-                3724, 3807, 0,
-            ),
-            Route(
-                "loc.fossil_rowboat_north",
-                1, 3734, 3893, 0,
-                "Fossil Island, Underwater",
-                3764, 3899, 0,
-            ),
-            Route(
-                "loc.fossil_rowboat_diving",
-                1, 3763, 3899, 0,
-                "Fossil Island, Underwater",
-                3734, 3893, 0,
-            ),
+            // North and diving rowboats: see fossil-island-underwater's UnderwaterEntryScript.
             Route("npc.tribes_boatman", 3, 1783, 3458, 0, "Hosidius, Crabclaw Isle", 1778, 3417, 0),
             Route(
                 "npc.tribes_boatman_island",
