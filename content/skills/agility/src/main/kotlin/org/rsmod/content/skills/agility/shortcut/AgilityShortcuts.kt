@@ -8,15 +8,6 @@ import org.rsmod.api.player.vars.varMoveSpeed
 import org.rsmod.api.script.onApLoc1
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.stats.xpmod.XpModifiers
-import org.rsmod.content.skills.agility.rooftop.EAST
-import org.rsmod.content.skills.agility.rooftop.NORTH
-import org.rsmod.content.skills.agility.rooftop.SOUTH
-import org.rsmod.content.skills.agility.rooftop.WEST
-import org.rsmod.content.skills.agility.rooftop.arriveAt
-import org.rsmod.content.skills.agility.rooftop.balance
-import org.rsmod.content.skills.agility.rooftop.leap
-import org.rsmod.content.skills.agility.rooftop.slide
-import org.rsmod.content.skills.agility.rooftop.tile
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.movement.MoveSpeed
 import org.rsmod.game.loc.BoundLocInfo
@@ -29,12 +20,6 @@ import org.rsmod.plugin.scripts.ScriptContext
  */
 class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : PluginScript() {
     override fun ScriptContext.startup() {
-        onOpLoc1("loc.varrock_sc_tunnel_east") {
-            crawl(TUNNEL_LEVEL, TUNNEL_EAST_START, TUNNEL_WEST_PATH, WEST)
-        }
-        onOpLoc1("loc.varrock_sc_tunnel_west") {
-            crawl(TUNNEL_LEVEL, TUNNEL_WEST_START, TUNNEL_EAST_PATH, EAST)
-        }
         onOpLoc1("loc.falador_sc_castlewall_south") {
             crawl(CASTLE_TUNNEL_LEVEL, CASTLE_TUNNEL_SOUTH, CASTLE_TUNNEL_NORTH_PATH, NORTH)
         }
@@ -48,8 +33,6 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         onApLoc1("loc.xbows_raft_tr") { if (isWithinApRange(it.loc, RAFT_AP_RANGE)) raft(east = true) }
         onApLoc1("loc.xbows_raft_tl") { if (isWithinApRange(it.loc, RAFT_AP_RANGE)) raft(east = false) }
         onApLoc1("loc.xbows_raft_br") { if (isWithinApRange(it.loc, RAFT_AP_RANGE)) grapple() }
-
-        onOpLoc1("loc.fai_falador_castle_crumble_mid") { crumblingWall() }
 
         onApLoc1("loc.lumbridge_sc_stepstone") { stepStone() }
         onOpLoc1("loc.lumbridge_sc_stepstone") { stepStone() }
@@ -202,22 +185,6 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         mes("You need a mithril grapple tipped bolt with a rope to do that.")
     }
 
-    private suspend fun ProtectedAccess.crumblingWall() {
-        val text = "You need an Agility level of $CRUMBLE_LEVEL to negotiate this obstacle."
-        if (!hasLevel(CRUMBLE_LEVEL, text)) {
-            return
-        }
-        if (!arriveAt(CRUMBLE_STARTS)) {
-            return
-        }
-        val west = coords == CRUMBLE_EAST
-        leap(if (west) CRUMBLE_WEST else CRUMBLE_EAST, 30, 100, if (west) WEST else EAST)
-        anim("seq.human_walk_crumbledwall", delay = 30)
-        soundSynth("synth.climb_wall", delay = 40)
-        delay(3)
-        agilityXp(CRUMBLE_XP)
-    }
-
     private suspend fun ProtectedAccess.guildStones() {
         if (!hasLevel(GUILD_LEVEL, "You need an Agility level of $GUILD_LEVEL to negotiate this obstacle.")) {
             return
@@ -366,14 +333,7 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         const val SWIM_BAS = "bas.agility_swim"
         const val CLIMBING_BAS = "bas.agility_climbing"
 
-        const val TUNNEL_LEVEL = 21
         const val CRAWL_CYCLES = 30
-        val TUNNEL_EAST_START = CoordGrid(3142, 3513, 0)
-        val TUNNEL_WEST_START = CoordGrid(3137, 3516, 0)
-        val TUNNEL_WEST_PATH =
-            listOf(CoordGrid(3141, 3513, 0), CoordGrid(3138, 3516, 0), CoordGrid(3137, 3516, 0))
-        val TUNNEL_EAST_PATH =
-            listOf(CoordGrid(3138, 3516, 0), CoordGrid(3141, 3513, 0), CoordGrid(3142, 3513, 0))
 
         const val CASTLE_TUNNEL_LEVEL = 26
         val CASTLE_TUNNEL_SOUTH = CoordGrid(2948, 3309, 0)
@@ -408,12 +368,6 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
                 CoordGrid(3248, 3180, 0),
                 RAFT_WEST_START,
             )
-
-        const val CRUMBLE_LEVEL = 5
-        const val CRUMBLE_XP = 0.5
-        val CRUMBLE_EAST = CoordGrid(2936, 3355, 0)
-        val CRUMBLE_WEST = CoordGrid(2934, 3355, 0)
-        val CRUMBLE_STARTS = listOf(CRUMBLE_EAST, CRUMBLE_WEST)
 
         const val STONE_LEVEL = 31
         const val STONE_XP = 3.0

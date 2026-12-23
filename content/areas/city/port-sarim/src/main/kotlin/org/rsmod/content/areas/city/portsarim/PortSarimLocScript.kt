@@ -2,7 +2,6 @@ package org.rsmod.content.areas.city.portsarim
 
 import jakarta.inject.Inject
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.api.player.stat.agilityLvl
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.content.generic.locs.doors.DoorTranslations
@@ -18,7 +17,6 @@ class PortSarimLocScript @Inject constructor(private val locRepo: LocRepository)
         onOpLoc1("loc.vc_manhole_open") { climbDownManhole() }
         onOpLoc1("loc.vc_ladder") { climbUpFromSewer() }
         onOpLoc1("loc.jewellersdoor") { walkThroughDoor(it.loc) }
-        onOpLoc1("loc.cavewall_shortcut_wyvern_west") { wyvernTunnel() }
         onOpLoc1("loc.farming_style") { climbStile(it.loc) }
     }
 
@@ -54,20 +52,6 @@ class PortSarimLocScript @Inject constructor(private val locRepo: LocRepository)
         playerMove(dest)
     }
 
-    private suspend fun ProtectedAccess.wyvernTunnel() {
-        arriveDelay()
-        if (player.agilityLvl < WYVERN_TUNNEL_LEVEL) {
-            objbox(
-                "obj.agility_contortion",
-                zoom = 400,
-                "The tunnel is very dark and dangerous. You'll need an Agility level of " +
-                    "$WYVERN_TUNNEL_LEVEL to try this.",
-            )
-            return
-        }
-        mes("Nothing interesting happens.")
-    }
-
     private suspend fun ProtectedAccess.climbStile(stile: BoundLocInfo) {
         val alongZ = stile.angle == LocAngle.West || stile.angle == LocAngle.East
         val near = stile.coords
@@ -93,7 +77,6 @@ class PortSarimLocScript @Inject constructor(private val locRepo: LocRepository)
         const val UNDERGROUND_OFFSET = 6400
         const val OPEN_DOOR = "loc.inactiveposhdoor"
         const val DOOR_OPEN_TICKS = 3
-        const val WYVERN_TUNNEL_LEVEL = 82
         const val STILE_START_CYCLES = 30
         const val STILE_END_CYCLES = 94
         const val STILE_TICKS = 3

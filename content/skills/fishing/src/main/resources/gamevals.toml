@@ -2,7 +2,7 @@
 fishing_spot =65477
 fishing_method =65476
 fishing_spot_def =65475
-fishing_spot_tile =65487
+fishing_spot_tile = 65483
 
 [gamevals.queue]
 fishing_catch=65527

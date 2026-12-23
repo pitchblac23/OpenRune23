@@ -1,0 +1,124 @@
+[gamevals.dbtable]
+hallowed_floors = 63015
+hallowed_obstacles = 63016
+hallowed_traps = 63017
+hallowed_strange_tiles = 63026
+
+[gamevals.dbrow]
+hallowed_floor_1 = 63494
+hallowed_floor_2 = 63495
+hallowed_floor_3 = 63496
+hallowed_floor_4 = 63497
+hallowed_floor_5 = 63498
+hallowed_platform_west = 63499
+hallowed_platform_east = 63502
+hallowed_platform_north = 63503
+hallowed_platform_south = 63504
+hallowed_platform_floor3 = 63505
+hallowed_platform_floor5 = 63506
+hallowed_gate_floor4 = 63507
+hallowed_drop_floor1_north = 63508
+hallowed_drop_floor1_west = 63509
+hallowed_drop_floor2_west = 63516
+hallowed_drop_floor3_east = 63517
+hallowed_drop_floor3_west = 63518
+hallowed_drop_floor4_north = 63519
+hallowed_drop_floor5_first = 63520
+hallowed_drop_floor5_second = 63521
+hallowed_stairs_floor2_east = 63606
+hallowed_stairs_floor4_south = 63607
+hallowed_stairs_floor1_east = 63608
+hallowed_stairs_floor1_south = 63609
+hallowed_stairs_floor2_north = 63610
+hallowed_stairs_floor2_south = 63611
+hallowed_trap_floor1_flames = 63612
+hallowed_trap_floor2_flames = 63613
+hallowed_trap_floor3_flames_a = 63614
+hallowed_trap_floor3_flames_ab = 63615
+hallowed_trap_floor3_flames_b = 63616
+hallowed_trap_floor4_flames_a = 63429
+hallowed_trap_floor4_flames_ab = 63823
+hallowed_trap_floor4_flames_b = 63824
+hallowed_trap_floor5_flames_a = 63825
+hallowed_trap_floor5_flames_b = 63826
+hallowed_trap_floor1_sword_north = 63827
+hallowed_trap_floor1_sword_south = 63828
+hallowed_trap_floor1_sword_east = 63829
+hallowed_trap_floor1_bolts_north = 63830
+hallowed_trap_floor1_bolts_south = 63831
+hallowed_trap_floor1_bolts_east = 63832
+hallowed_trap_floor2_sword_lower = 63833
+hallowed_trap_floor2_sword_south = 63834
+hallowed_trap_floor2_sword_west = 60213
+hallowed_trap_floor2_sword_north = 60214
+hallowed_trap_floor2_bolts_south = 60215
+hallowed_trap_floor2_bolts_north = 60216
+hallowed_trap_floor2_bolts_lower = 60217
+hallowed_trap_floor2_bolts_east = 60218
+hallowed_trap_floor3_sword_northwest = 60219
+hallowed_trap_floor3_sword_southwest = 60220
+hallowed_trap_floor3_sword_northeast = 60221
+hallowed_trap_floor3_sword_southeast = 60222
+hallowed_trap_floor3_bolts_west = 60223
+hallowed_trap_floor3_bolts_centre = 60224
+hallowed_trap_floor3_bolts_lower = 60225
+hallowed_trap_floor3_bolts_east = 60226
+hallowed_trap_floor4_sword_north = 60227
+hallowed_trap_floor4_sword_south = 60228
+hallowed_trap_floor4_sword_lower_west = 60229
+hallowed_trap_floor4_sword_lower_east = 60230
+hallowed_trap_floor4_bolts_lower_west = 60231
+hallowed_trap_floor4_bolts_north = 60232
+hallowed_trap_floor4_bolts_lower_east = 60251
+hallowed_trap_floor4_bolts_east = 60252
+hallowed_trap_floor4_bolts_south = 60255
+hallowed_trap_floor4_lightning = 60256
+hallowed_trap_floor5_sword_upper = 60257
+hallowed_trap_floor5_sword_lower = 60258
+hallowed_trap_floor5_bolts_west = 60259
+hallowed_trap_floor5_bolts_middle = 60260
+hallowed_trap_floor5_bolts_east = 60261
+hallowed_trap_floor5_lightning = 60262
+shop_currency_hallowed_marks = 60263
+hallowed_bridge = 60264
+hallowed_bridge_pool = 60265
+hallowed_grapple = 60266
+hallowed_portal = 60267
+hallowed_barrier = 60268
+hallowed_grand_barrier = 60269
+hallowed_trap_floor5_flames_ab = 63239
+hallowed_stones_floor2 = 63244
+hallowed_strange_tiles_floor2 = 63245
+hallowed_strange_tiles_floor3 = 63246
+hallowed_strange_tiles_floor4 = 63247
+hallowed_strange_tiles_floor5 = 63248
+
+[gamevals.varp]
+hallowed_floor1_completions = 63060
+hallowed_floor2_completions = 63061
+hallowed_floor3_completions = 63062
+hallowed_floor4_completions = 63063
+hallowed_floor5_completions = 63064
+hallowed_progress = 63065
+
+[gamevals.varbit]
+hallowed_checkpoint = 63050
+hallowed_start = 63051
+hallowed_telepad_immunity = 63090
+
+[gamevals.queue]
+hallowed_trap_hit = 63346
+hallowed_timer_expired = 63347
+hallowed_barrier_activated = 63020
+hallowed_lightning_stun = 63021
+hallowed_stun_recovered = 63022
+hallowed_telepad = 63023
+
+[gamevals.enum]
+hallowed_time_warnings = 63970
+hallowed_bridge_nails = 63971
+hallowed_obelisk_gods = 63040
+hallowed_tool_limits = 342
+
+[gamevals.currency]
+hallowed_marks = 65531
