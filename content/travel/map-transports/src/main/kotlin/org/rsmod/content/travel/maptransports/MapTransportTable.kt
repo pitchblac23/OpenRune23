@@ -27,10 +27,11 @@ class MapTransportTable @Inject constructor() {
         for (row in rows) {
             for (locId in servedLocs(row)) {
                 val type = ServerCacheManager.getObject(locId) ?: continue
+                val ops = (1..5).filter { type.actions.getOpOrNull(it - 1) != null }
                 val op =
-                    (1..5).firstOrNull {
+                    ops.firstOrNull {
                         type.actions.getOpOrNull(it - 1).equals(row.option, ignoreCase = true)
-                    } ?: continue
+                    } ?: ops.singleOrNull() ?: continue
                 getOrPut(locId to op) { mutableListOf() } += row
             }
         }
