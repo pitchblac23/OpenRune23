@@ -27,8 +27,12 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
             crawl(CASTLE_TUNNEL_LEVEL, CASTLE_TUNNEL_NORTH, CASTLE_TUNNEL_SOUTH_PATH, SOUTH)
         }
 
-        onOpLoc1("loc.draynor_diary_under_wall_e") { underWall(DRAYNOR_WALL_WEST) }
-        onOpLoc1("loc.draynor_diary_under_wall_w") { underWall(DRAYNOR_WALL_EAST) }
+        onOpLoc1("loc.draynor_diary_under_wall_e") {
+            underWall(DRAYNOR_WALL_EAST, DRAYNOR_WALL_WEST, it.loc.coords)
+        }
+        onOpLoc1("loc.draynor_diary_under_wall_w") {
+            underWall(DRAYNOR_WALL_WEST, DRAYNOR_WALL_EAST, it.loc.coords)
+        }
 
         onApLoc1("loc.xbows_raft_tr") { if (isWithinApRange(it.loc, RAFT_AP_RANGE)) raft(east = true) }
         onApLoc1("loc.xbows_raft_tl") { if (isWithinApRange(it.loc, RAFT_AP_RANGE)) raft(east = false) }
@@ -127,11 +131,19 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         agilityXp(STONE_FAIL_XP)
     }
 
-    private suspend fun ProtectedAccess.underWall(exit: CoordGrid) {
+    private suspend fun ProtectedAccess.underWall(
+        entry: CoordGrid,
+        exit: CoordGrid,
+        wall: CoordGrid,
+    ) {
         val text = "You need an Agility level of $DRAYNOR_WALL_LEVEL to negotiate this tunnel."
         if (!hasLevel(DRAYNOR_WALL_LEVEL, text)) {
             return
         }
+        if (!walkIn(listOf(entry))) {
+            return
+        }
+        faceSquare(wall)
         anim("seq.human_crawling")
         soundSynth("synth.climb_under")
         delay(1)
@@ -293,7 +305,8 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         return coords == target
     }
 
-    /** Live faces the obstacle for a tick only when the player walked up to it. */    private suspend fun ProtectedAccess.faceIfArrived(target: CoordGrid) {
+    /** Live faces the obstacle for a tick only when the player walked up to it. */
+    private suspend fun ProtectedAccess.faceIfArrived(target: CoordGrid) {
         if (player.hasMovedPreviousCycle) {
             faceSquare(target)
             delay(1)

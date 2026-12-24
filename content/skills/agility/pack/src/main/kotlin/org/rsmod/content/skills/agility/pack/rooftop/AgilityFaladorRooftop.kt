@@ -67,7 +67,7 @@ internal fun DBTableBuilder.faladorObstacles() {
                     delay1 = 13,
                     delay2 = 22,
                     angle = FACE_WEST,
-                    to = tile(3050, 3352, 2),
+                    to = tile(3051, 3351, 2),
                 )
                 for (z in 3353..3355) {
                     next()
