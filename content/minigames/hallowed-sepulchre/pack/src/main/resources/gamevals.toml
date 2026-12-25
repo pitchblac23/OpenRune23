@@ -102,8 +102,8 @@ hallowed_floor5_completions = 63064
 hallowed_progress = 63065
 
 [gamevals.varbit]
-hallowed_checkpoint = 63050
-hallowed_start = 63051
+hallowed_checkpoint = 63091
+hallowed_start = 63092
 hallowed_telepad_immunity = 63090
 
 [gamevals.queue]

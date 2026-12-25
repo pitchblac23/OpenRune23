@@ -8,6 +8,7 @@ import org.rsmod.api.player.vars.varMoveSpeed
 import org.rsmod.api.script.onApLoc1
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.movement.MoveSpeed
 import org.rsmod.game.loc.BoundLocInfo
@@ -27,12 +28,8 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
             crawl(CASTLE_TUNNEL_LEVEL, CASTLE_TUNNEL_NORTH, CASTLE_TUNNEL_SOUTH_PATH, SOUTH)
         }
 
-        onOpLoc1("loc.draynor_diary_under_wall_e") {
-            underWall(DRAYNOR_WALL_EAST, DRAYNOR_WALL_WEST, it.loc.coords)
-        }
-        onOpLoc1("loc.draynor_diary_under_wall_w") {
-            underWall(DRAYNOR_WALL_WEST, DRAYNOR_WALL_EAST, it.loc.coords)
-        }
+        onOpLoc1("loc.draynor_diary_under_wall_e") { underWall(DRAYNOR_WALL_WEST, towardX = -1) }
+        onOpLoc1("loc.draynor_diary_under_wall_w") { underWall(DRAYNOR_WALL_EAST, towardX = 1) }
 
         onApLoc1("loc.xbows_raft_tr") { if (isWithinApRange(it.loc, RAFT_AP_RANGE)) raft(east = true) }
         onApLoc1("loc.xbows_raft_tl") { if (isWithinApRange(it.loc, RAFT_AP_RANGE)) raft(east = false) }
@@ -41,13 +38,16 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         onApLoc1("loc.lumbridge_sc_stepstone") { stepStone() }
         onOpLoc1("loc.lumbridge_sc_stepstone") { stepStone() }
 
-        onApLoc1("loc.champions_guild_stepstone") { if (coords in GUILD_STARTS) guildStones() }
+        onApLoc1("loc.champions_guild_stepstone") { guildStones() }
         onOpLoc1("loc.champions_guild_stepstone") { guildStones() }
 
         onOpLoc1("loc.lumbridge_sc_fencejump") { jumpFence(it.loc) }
 
         onOpLoc1("loc.alkharid_mine_sc_top") { climbDown() }
         onOpLoc1("loc.alkharid_mine_sc_bottom") { climbUp() }
+
+        onOpLoc1("loc.kharid_bigwindow") { palaceWindow() }
+        onOpLoc1("loc.kharid_poshwall_topless") { palaceWindow() }
     }
 
     private suspend fun ProtectedAccess.crawl(
@@ -131,19 +131,13 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         agilityXp(STONE_FAIL_XP)
     }
 
-    private suspend fun ProtectedAccess.underWall(
-        entry: CoordGrid,
-        exit: CoordGrid,
-        wall: CoordGrid,
-    ) {
+    /** Live crawls from wherever the route stops, facing the wall tile on the player's own row. */
+    private suspend fun ProtectedAccess.underWall(exit: CoordGrid, towardX: Int) {
         val text = "You need an Agility level of $DRAYNOR_WALL_LEVEL to negotiate this tunnel."
         if (!hasLevel(DRAYNOR_WALL_LEVEL, text)) {
             return
         }
-        if (!walkIn(listOf(entry))) {
-            return
-        }
-        faceSquare(wall)
+        faceSquare(coords.translate(towardX, 0))
         anim("seq.human_crawling")
         soundSynth("synth.climb_under")
         delay(1)
@@ -165,8 +159,8 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         val angle = if (east) EAST else WEST
         val path = if (east) RAFT_EAST_PATH else RAFT_WEST_PATH
         if (east) {
-            // The run-up lands on the raft row but is drawn 2 tiles along the row the player stood on.
-            slide(path[0], coords, tile(coords.x + 2, coords.z, 0), 0, 30, angle)
+            // Live draws the run-up from the west start onto the raft row wherever the player stood.
+            slide(path[0], RAFT_WEST_START, path[0], 0, 30, angle)
         } else {
             leap(path[0], 0, 30, angle)
         }
@@ -201,7 +195,7 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         if (!hasLevel(GUILD_LEVEL, "You need an Agility level of $GUILD_LEVEL to negotiate this obstacle.")) {
             return
         }
-        if (!arriveAt(GUILD_STARTS)) {
+        if (!walkIn(GUILD_STARTS)) {
             return
         }
         val south = coords == GUILD_NORTH
@@ -278,6 +272,48 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         }
         resetAnim()
         forcedWalk(ROCKS_TOP_BACK, 1)
+    }
+
+    /** Two glides with a stop on the sill: squeezing through on one side, stepping over the other. */
+    private suspend fun ProtectedAccess.palaceWindow() {
+        if (stat(AGILITY) < WINDOW_LEVEL) {
+            mesbox("You need an Agility level of $WINDOW_LEVEL to do that.")
+            return
+        }
+        if (!QuestRequirements.hasCompleted(player, WINDOW_QUEST)) {
+            mes("You need to complete Prince Ali Rescue to use this shortcut.")
+            return
+        }
+        val south = coords.z >= WINDOW_NORTH.z
+        if (!arriveAt(if (south) WINDOW_NORTH else WINDOW_SOUTH)) {
+            return
+        }
+        val exit = if (south) WINDOW_SOUTH else WINDOW_NORTH
+        try {
+            if (south) {
+                // Live only turns to the window first when going south.
+                faceIfArrived(WINDOW_SILL)
+                leap(WINDOW_SILL, 24, 110, SOUTH)
+                anim("seq.human_doublepipesqueeze", delay = 24)
+                soundSynth("synth.squeeze_in", delay = 52)
+                delay(4)
+                leap(exit, 0, 60, SOUTH)
+                anim("seq.human_walk_style")
+            } else {
+                leap(WINDOW_SILL, 26, 90, NORTH)
+                anim("seq.human_walk_style", delay = 26)
+                delay(3)
+                leap(exit, 0, 80, NORTH)
+                anim("seq.human_doublepipesqueeze")
+                soundSynth("synth.squeeze_in", delay = 22)
+            }
+            delay(2)
+        } finally {
+            // The sill is solid, so never leave the player on it.
+            if (coords == WINDOW_SILL) {
+                hop(exit)
+            }
+        }
     }
 
     /** Routes with the player's own run/walk setting, walking the last tiles onto the start like live. */
@@ -427,5 +463,11 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
         val ROCKS_TOP_BACK = CoordGrid(3306, 3315, 0)
         val ROCKS_FOOT = CoordGrid(3303, 3315, 0)
         val ROCKS_BOTTOM = CoordGrid(3302, 3315, 0)
+
+        const val WINDOW_LEVEL = 70
+        const val WINDOW_QUEST = "quest_princealirescue"
+        val WINDOW_NORTH = CoordGrid(3295, 3159, 0)
+        val WINDOW_SILL = CoordGrid(3295, 3158, 0)
+        val WINDOW_SOUTH = CoordGrid(3295, 3157, 0)
     }
 }

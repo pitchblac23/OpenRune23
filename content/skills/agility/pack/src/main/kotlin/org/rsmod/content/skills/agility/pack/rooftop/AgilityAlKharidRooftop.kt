@@ -71,8 +71,8 @@ internal fun DBTableBuilder.alKharidObstacles() {
                     delay1 = 0,
                     delay2 = 30,
                     angle = FACE_EAST,
-                    from = tile(3264, 3168, 3),
-                    to = tile(3267, 3168, 3),
+                    from = tile(3266, 3166, 3),
+                    to = tile(3269, 3166, 3),
                 )
                 anim(RUN_UP)
                 next()
@@ -82,8 +82,8 @@ internal fun DBTableBuilder.alKharidObstacles() {
                     delay1 = 0,
                     delay2 = 60,
                     angle = FACE_EAST,
-                    from = tile(3266, 3166, 3),
-                    to = tile(3281, 3166, 3),
+                    from = tile(3269, 3166, 3),
+                    to = tile(3284, 3166, 3),
                 )
                 anim("seq.human_ropeswing_long")
                 land()

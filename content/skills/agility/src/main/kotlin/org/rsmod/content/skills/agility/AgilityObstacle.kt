@@ -10,6 +10,7 @@ import org.rsmod.api.table.Tuple7
 import org.rsmod.api.table.agility.AgilityCoursesRow
 import org.rsmod.api.table.agility.AgilityObstaclesRow
 import org.rsmod.map.CoordGrid
+import kotlin.math.abs
 
 internal class AgilityObstacle(
     private val courseRow: AgilityCoursesRow?,
@@ -52,7 +53,8 @@ internal class AgilityObstacle(
         get() = walkOn || locs.isEmpty() && npcs.isEmpty() && lanes.isNotEmpty()
 
     /**
-     * The index of the lane [coords] may start whose start tile is nearest, or `-1`. No landing on
+     * The index of the lane [coords] may start whose start tile is nearest, the straighter one on a
+     * tie as a route would end, or `-1`. No landing on
      * its level may be nearer [coords] than that start, so a click from the far side of the
      * obstacle never carries the player back over.
      */
@@ -66,7 +68,11 @@ internal class AgilityObstacle(
                 lane.canStartFrom(coords, apRange) &&
                     (nearestEnd == null || coords.chebyshevDistance(lane.start) <= nearestEnd)
             }
-        return starts.minByOrNull { (_, lane) -> coords.chebyshevDistance(lane.start) }?.index ?: -1
+        return starts.minWithOrNull(
+            compareBy({ (_, lane) -> coords.chebyshevDistance(lane.start) }, { (_, lane) ->
+                abs(coords.x - lane.start.x) + abs(coords.z - lane.start.z)
+            })
+        )?.index ?: -1
     }
 
     companion object {

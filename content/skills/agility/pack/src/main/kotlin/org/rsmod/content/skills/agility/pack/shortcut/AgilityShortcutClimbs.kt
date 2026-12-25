@@ -708,19 +708,6 @@ internal fun DBTableBuilder.shortcutClimbs() {
         }
     }
 
-    row("dbrow.agility_shortcut_al_kharid_palace_wall") {
-        shortcut(level = 70, xp = 0, "loc.kharid_poshwall_topless", "loc.kharid_bigwindow")
-        quest("dbrow.quest_princealirescue")
-        ways(
-            listOf(
-                way(tile(3295, 3157, 0), tile(3295, 3159, 0)),
-                way(tile(3295, 3159, 0), tile(3295, 3157, 0)),
-            )
-        ) {
-            climbOver(it)
-        }
-    }
-
     row("dbrow.agility_shortcut_yanille_watchtower_trellis") {
         shortcut(level = 18, xp = 0, "loc.qip_watchtower_trellis_base")
         ways(

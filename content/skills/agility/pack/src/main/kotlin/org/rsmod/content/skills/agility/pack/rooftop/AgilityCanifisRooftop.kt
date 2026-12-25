@@ -33,7 +33,7 @@ internal fun DBTableBuilder.canifisObstacles() {
                         delay1 = 30,
                         delay2 = 60,
                         angle = FACE_NORTH,
-                        to = tile(x, 3489, 0),
+                        from = tile(3507, 3488, 0),
                     )
                     anim("seq.mdaughter_tree_climb_combi", delay = 60)
                     sound("synth.tree_climbing", delay = 60)
@@ -135,8 +135,8 @@ internal fun DBTableBuilder.canifisObstacles() {
                     delay1 = 0,
                     delay2 = 30,
                     angle = FACE_EAST,
-                    from = tile(3478, 3486, 2),
-                    to = tile(3480, 3484, 2),
+                    from = tile(3478, 3485, 2),
+                    to = tile(3480, 3483, 2),
                     faceAngle = false,
                 )
                 anim(RUN_UP)
@@ -146,7 +146,7 @@ internal fun DBTableBuilder.canifisObstacles() {
                     delay1 = 0,
                     delay2 = 30,
                     angle = FACE_EAST,
-                    to = tile(3480, 3483, 2),
+                    from = tile(3480, 3483, 2),
                 )
                 anim("seq.rooftops_pole_vault")
                 for (n in 1..5) {

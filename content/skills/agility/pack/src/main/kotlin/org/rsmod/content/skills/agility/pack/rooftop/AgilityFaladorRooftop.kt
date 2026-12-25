@@ -62,12 +62,14 @@ internal fun DBTableBuilder.faladorObstacles() {
                 anim(HANDHOLDS)
                 sound(HANDHOLDS_SYNTH, delay = 35)
                 next()
+                // RSProx prints this as 3050,3351 -> 3050,3352: it resolves exactmove offsets
+                // against the pre-move tile. Live's offsets start the glide on 3051,3351.
                 exactMove(
                     tile(3051, 3352, 2),
                     delay1 = 13,
                     delay2 = 22,
                     angle = FACE_WEST,
-                    to = tile(3051, 3351, 2),
+                    from = tile(3051, 3351, 2),
                 )
                 for (z in 3353..3355) {
                     next()
@@ -128,7 +130,20 @@ internal fun DBTableBuilder.faladorObstacles() {
                 walkTo(tile(3028, 3354, 3))
                 balanceOff()
                 land()
-            }
+            },
+            lane(tile(3035, 3362, 3)) {
+                step(tile(3034, 3362, 3))
+                next()
+                balance(LOG_BALANCE)
+                sound(TIGHTROPE_SYNTH, loops = 4)
+                step(tile(3033, 3361, 3))
+                next()
+                walkTo(tile(3028, 3356, 3))
+                next()
+                walkTo(tile(3028, 3354, 3))
+                balanceOff()
+                land()
+            },
         )
     }
 
