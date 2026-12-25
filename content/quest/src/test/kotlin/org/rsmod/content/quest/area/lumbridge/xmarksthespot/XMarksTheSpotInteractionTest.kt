@@ -102,21 +102,45 @@ class XMarksTheSpotInteractionTest {
             f.dig()
             assertEquals(stage + 1, f.stage())
             assertEquals(1, f.player.inv.count(reward))
+            assertEquals(if (reward == Casket) 0 else 2, f.player.vars["varbit.veos_lumbridge_vis"])
         }
     }
 
     @Test fun `the orb reports temperature and whether it is getting warmer`() {
         val f = Fixture(4)
-        f.player.coords = CoordGrid(3209, 3264, 0)
-        f.held(Orb)
-        f.player.coords = CoordGrid(3159, 3264, 0)
-        f.held(Orb)
-        f.player.coords = CoordGrid(3110, 3265, 0)
-        f.held(Orb)
-        val output = f.output()
-        assertTrue(output.contains("The orb is warm."), output)
-        assertTrue(output.contains("The orb is very hot, and warmer than last time."), output)
-        assertTrue(output.contains("The orb is visibly shaking."), output)
+        val readings =
+            listOf(
+                CoordGrid(3203, 3212, 0) to "cold.",
+                CoordGrid(3199, 3218, 0) to "cold, and warmer than last time.",
+                CoordGrid(3199, 3225, 0) to "cold, and the same temperature as last time.",
+                CoordGrid(3208, 3237, 0) to "cold, but colder than last time.",
+                CoordGrid(3193, 3236, 0) to "warm, and warmer than last time.",
+                CoordGrid(3160, 3242, 0) to "warm, and warmer than last time.",
+                CoordGrid(3153, 3246, 0) to "hot, and warmer than last time.",
+                CoordGrid(3133, 3261, 0) to "hot, and warmer than last time.",
+                CoordGrid(3130, 3261, 0) to "very hot, and warmer than last time.",
+                CoordGrid(3118, 3263, 0) to "very hot, and warmer than last time.",
+                CoordGrid(3115, 3263, 0) to "incredibly hot, and warmer than last time.",
+                CoordGrid(3110, 3263, 0) to
+                    "visibly shaking and burns to the touch. This must be the spot.",
+                CoordGrid(3103, 3264, 0) to "incredibly hot, but colder than last time.",
+            )
+        for ((coords, reading) in readings) {
+            val seen = f.output().length
+            f.player.coords = coords
+            f.held(Orb)
+            val output = f.output().substring(seen)
+            assertTrue(output.contains("The orb is $reading"), "$coords: $output")
+        }
+    }
+
+    @Test fun `asking about Kourend leads back to help with the current clue`() {
+        val f = Fixture(4)
+        f.player.inv[0] = InvObj(Orb, 1)
+        f.talkToVeos()
+        f.finish(listOf(2, 1, 1))
+        assertTrue(f.output().contains("You show the orb to Veos."), f.output())
+        assertEquals(4, f.stage())
     }
 
     @Test fun `Veos returns a lost clue without moving the quest on`() {
@@ -360,7 +384,7 @@ class XMarksTheSpotInteractionTest {
         }
 
         fun dig() {
-            start { with(script as SpadeDigHook) { dig() } }
+            start { with(script as SpadeDigHook) { assertFalse(beforeDig()) } }
             finish()
         }
 
@@ -464,7 +488,7 @@ class XMarksTheSpotInteractionTest {
         fun assertReward() {
             assertEquals(8, stage())
             assertEquals(1, player.vars["varp.qp"])
-            assertEquals(200, player.inv.count("obj.coins"))
+            assertEquals(400, player.inv.count("obj.coins"))
             assertEquals(1, player.inv.count(Lamp))
             assertEquals(1, player.inv.count(ScrollBox))
             assertEquals(0, player.inv.count(Casket))

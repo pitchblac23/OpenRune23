@@ -10,7 +10,7 @@ var Player.orbPreviousDistance: Int by intVarBit("varbit.cluequest_prev_distance
 var Player.lampUsed: Boolean by boolVarBit("varbit.cluequest_lamp_reward")
 var Player.scrollBoxGiven: Boolean by boolVarBit("varbit.cluequest_clue_reward")
 var Player.coinsGiven: Boolean by boolVarBit("varbit.cluequest_coin_reward")
-var Player.metVeosInKourend: Boolean by boolVarBit("varbit.cluequest_veos_already_met")
+var Player.metVeos: Boolean by boolVarBit("varbit.cluequest_veos_already_met")
 
 fun Player.owns(obj: String): Boolean =
     inv.count(obj) > 0 || (invMap["inv.bank"]?.count(obj) ?: 0) > 0

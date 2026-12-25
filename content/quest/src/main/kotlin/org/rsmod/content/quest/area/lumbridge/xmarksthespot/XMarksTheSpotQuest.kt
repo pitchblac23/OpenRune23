@@ -35,6 +35,7 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
         },
         ItemRewardDisplay(CASKET, zoom = 400),
         questVarbit = "varbit.cluequest",
+        completeJingle = "jingle.quest_complete_3",
     ),
     SpadeDigHook {
 
@@ -125,7 +126,7 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
 
     fun syncVeos(player: Player) {
         val stage = stage(player)
-        player.veosLumbridgeVis = if (stage >= STAGE_COMPLETE) 0 else VEOS_LUMBRIDGE_VISIBLE
+        player.veosLumbridgeVis = if (stage >= STAGE_CASKET) 0 else VEOS_LUMBRIDGE_VISIBLE
         player.veosSarimVis =
             when {
                 QuestRequirements.hasCompleted(player, QUEST_KEY) -> VEOS_SARIM_TRAVEL
@@ -151,18 +152,26 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
         }
     }
 
+    override suspend fun ProtectedAccess.beforeDig(): Boolean {
+        anim("seq.human_dig")
+        soundSynth("synth.digspade")
+        dig()
+        return false
+    }
+
     override suspend fun ProtectedAccess.dig() {
         when (stage(player)) {
             STAGE_BOBS_CLUE ->
-                findClue(BOBS_SCROLL, MAP_SCROLL, STAGE_MAP_CLUE, "You dig up another treasure scroll.")
+                findClue(BOBS_SCROLL, MAP_SCROLL, STAGE_MAP_CLUE, "You dig up a Treasure Scroll.")
             STAGE_MAP_CLUE ->
-                findClue(MAP_SCROLL, ORB, STAGE_ORB_CLUE, "You dig up a mysterious orb.")
+                findClue(MAP_SCROLL, ORB, STAGE_ORB_CLUE, "You dig up a Mysterious Orb.")
             STAGE_ORB_CLUE ->
                 findClue(
                     ORB,
                     CIPHER_SCROLL,
                     STAGE_CIPHER_CLUE,
-                    "You dig up another treasure scroll.",
+                    "You dig up a Treasure Scroll.",
+                    icon = MAP_SCROLL,
                 )
             STAGE_CIPHER_CLUE -> unearthCasket()
             STAGE_CASKET -> {
@@ -172,13 +181,19 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
         }
     }
 
-    private suspend fun ProtectedAccess.findClue(old: String, new: String, next: Int, text: String) {
+    private suspend fun ProtectedAccess.findClue(
+        old: String,
+        new: String,
+        next: Int,
+        text: String,
+        icon: String = new,
+    ) {
         if (inv.count(old) > 0) {
             invDel(inv, old)
         }
         invAddOrDrop(objRepo, new)
         setStage(next)
-        startDialogue { objbox(new, text) }
+        startDialogue { objbox(icon, text) }
     }
 
     private suspend fun ProtectedAccess.unearthCasket() {
@@ -190,14 +205,14 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
         startDialogue {
             objbox(
                 CASKET,
-                "You dig up an ancient casket. As you do, you hear a faint whispering, but you " +
-                    "can't make out the words...",
+                "You dig up an Ancient Casket. As you do, you hear a faint whispering. You can't " +
+                    "make out what it says though...",
             )
-            chatPlayer(confused, "Hmmmm... Must have been the wind.")
+            chatPlayer(confused, "Hmm... Must have been the wind.")
             chatPlayer(
                 neutral,
-                "Anyway, this must be the treasure Veos is after. I should take it to him. If I " +
-                    "remember right, his ship is docked at the northernmost pier in Port Sarim.",
+                "Anyway, this must be the treasure that Veos is after. I should take it to him. " +
+                    "If I remember right, he's docked at the northernmost pier in Port Sarim.",
             )
         }
     }
@@ -213,14 +228,18 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
             return
         }
         val distance = if (player.coords.level == 0) orbDistance(player.coords) else ICE_COLD
+        val previous = player.orbPreviousDistance
+        player.orbPreviousDistance = min(distance, MAX_STORED_DISTANCE)
+        if (distance <= ORB_DIG_RADIUS) {
+            mes("The orb is visibly shaking and burns to the touch. This must be the spot.")
+            return
+        }
         val temperature = ORB_TEMPERATURES.first { distance >= it.first }.second
-        val previous = player.orbPreviousDistance - 1
-        player.orbPreviousDistance = min(distance, MAX_STORED_DISTANCE - 1) + 1
         val comparison =
             when {
-                distance <= ORB_DIG_RADIUS || previous < 0 -> ""
+                previous == 0 -> ""
                 distance < previous -> ", and warmer than last time"
-                distance > previous -> ", and colder than last time"
+                distance > previous -> ", but colder than last time"
                 else -> ", and the same temperature as last time"
             }
         mes("The orb is $temperature$comparison.")
@@ -276,7 +295,7 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
 
         private const val QUEST_KEY = "quest_xmarksthespot"
 
-        internal const val COIN_REWARD = 200
+        internal const val COIN_REWARD = 400
         private const val LAMP_XP = 300
 
         private const val VEOS_LUMBRIDGE_VISIBLE = 2
@@ -285,10 +304,10 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
 
         private val BOBS_SPOT = CoordGrid(3230, 3209, 0)
         private val CASTLE_SPOT = CoordGrid(3203, 3212, 0)
-        private val ORB_SPOT = CoordGrid(3109, 3264, 0)
+        private val ORB_SPOT = CoordGrid(3108, 3262, 0)
         private val PIG_PEN_SPOT = CoordGrid(3078, 3259, 0)
 
-        private const val ORB_DIG_RADIUS = 3
+        private const val ORB_DIG_RADIUS = 2
         private const val ICE_COLD = 500
         private const val MAX_STORED_DISTANCE = 8191
 
@@ -296,12 +315,11 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
             listOf(
                 ICE_COLD to "ice cold",
                 200 to "very cold",
-                150 to "cold",
-                100 to "warm",
-                70 to "hot",
-                30 to "very hot",
-                ORB_DIG_RADIUS + 1 to "incredibly hot",
-                0 to "visibly shaking",
+                90 to "cold",
+                50 to "warm",
+                25 to "hot",
+                10 to "very hot",
+                0 to "incredibly hot",
             )
 
         private const val BOBS_CLUE_TEXT =
@@ -309,10 +327,11 @@ class XMarksTheSpotQuest @Inject constructor(private val objRepo: ObjRepository)
                 "walks 1 step east, 7 steps north, 5 steps west and 1 step south. There he digs " +
                 "a hole and buries his treasure."
 
-        private const val CIPHER_CLUE_TEXT = "ESBZOPS QJH QFO"
+        private const val CIPHER_CLUE_TEXT =
+            "The cipher reveals<br>where to dig next:<br><br>ESBZOPS QJH QFO"
 
         private const val CASKET_WARNING =
-            "I don't think Veos would want me opening his treasure. I should take it to him. If " +
-                "I remember right, his ship is docked at the northernmost pier in Port Sarim."
+            "I don't think Veos would want me to open his treasure. I should take it to him. If " +
+                "I remember right, he's docked at the northernmost pier in Port Sarim."
     }
 }

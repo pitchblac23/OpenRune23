@@ -16,7 +16,7 @@ import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
-private var Player.metVeosInKourend: Boolean by boolVarBit("varbit.cluequest_veos_already_met")
+private var Player.metVeos: Boolean by boolVarBit("varbit.cluequest_veos_already_met")
 private var Player.veosPiscVis: Int by intVarBit("varbit.veos_pisc_vis")
 
 private enum class VeosPort(val displayName: String, val arrival: CoordGrid) {
@@ -32,13 +32,14 @@ class VeosScript @Inject constructor(private val veos: Veos) : PluginScript() {
         }
 
         onOpNpc1(VEOS_SARIM) {
+            player.metVeos = true
             startDialogue(it.npc) { if (!with(veos) { veosSarimQuest() }) veosAtSarim() }
         }
         onOpNpc3(VEOS_SARIM) { sail(VeosPort.PortPiscarilius) }
         onOpNpc4(VEOS_SARIM) { sail(VeosPort.LandsEnd) }
 
         onOpNpc1(VEOS_PISCARILIUS) {
-            player.metVeosInKourend = true
+            player.metVeos = true
             startDialogue(it.npc) { veosAtPiscarilius() }
         }
         onOpNpc3(VEOS_PISCARILIUS) { sail(VeosPort.PortSarim) }
@@ -67,7 +68,7 @@ class VeosScript @Inject constructor(private val veos: Veos) : PluginScript() {
             }
             VeosTopic.Kourend -> {
                 chatPlayer(quiz, "Tell me more about Great Kourend.")
-                describeKourend()
+                with(veos) { describeKourend() }
                 if (choice2("That's great, can you take me there please?", true, "Goodbye.", false)) {
                     chatPlayer(quiz, "That's great, can you take me there please?")
                     chooseDestination(VeosPort.PortPiscarilius, "As you wish.")
@@ -101,7 +102,7 @@ class VeosScript @Inject constructor(private val veos: Veos) : PluginScript() {
                 }
                 VeosTopic.Kourend -> {
                     chatPlayer(quiz, "Could you tell me more about Kourend?")
-                    describeKourend(fromKourend = true)
+                    with(veos) { describeKourend(fromKourend = true) }
                 }
                 VeosTopic.Leave -> return chatPlayer(neutral, "Nothing, thanks.")
             }
@@ -127,31 +128,6 @@ class VeosScript @Inject constructor(private val veos: Veos) : PluginScript() {
         chatPlayer(happy, "I'd like to travel to ${dest.displayName}, please.")
         chatNpc(happy, farewell)
         access.sail(dest)
-    }
-
-    private suspend fun Dialogue.describeKourend(fromKourend: Boolean = false) {
-        val opening =
-            if (fromKourend) {
-                "Certainly. The Kingdom of Great Kourend is made up of five main cities."
-            } else {
-                "Great Kourend is a magnificent kingdom comprising of five cities."
-            }
-        chatNpc(
-            neutral,
-            "$opening They are the cities of Arceuus, Lovakengj, Shayzien, Piscarilius and " +
-                "Hosidius. Each city is ruled by one of the five houses of Kourend.",
-        )
-        chatNpc(
-            neutral,
-            "At one time, the kingdom as a whole was ruled over by a king or queen that the five " +
-                "houses answered to.",
-        )
-        val king = if (fromKourend) "our" else "the"
-        chatNpc(
-            neutral,
-            "However, since $king last King died 20 years ago, the kingdom has instead been ruled " +
-                "by the Kourend Council.",
-        )
     }
 
     private suspend fun Dialogue.whereAmI() {

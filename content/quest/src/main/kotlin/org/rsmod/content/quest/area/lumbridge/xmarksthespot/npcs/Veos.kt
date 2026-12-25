@@ -7,6 +7,7 @@ import org.rsmod.api.script.onOpNpc1
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.XMarksTheSpotQuest
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.XMarksTheSpotQuest.Companion.BOBS_SCROLL
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.XMarksTheSpotQuest.Companion.CASKET
+import org.rsmod.content.quest.area.lumbridge.xmarksthespot.XMarksTheSpotQuest.Companion.CIPHER_SCROLL
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.XMarksTheSpotQuest.Companion.CLUE_ITEMS
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.XMarksTheSpotQuest.Companion.COIN_REWARD
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.XMarksTheSpotQuest.Companion.LAMP
@@ -22,7 +23,7 @@ import org.rsmod.content.quest.area.lumbridge.xmarksthespot.XMarksTheSpotQuest.C
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.XMarksTheSpotQuest.Companion.STAGE_ORB_CLUE
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.coinsGiven
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.lampUsed
-import org.rsmod.content.quest.area.lumbridge.xmarksthespot.metVeosInKourend
+import org.rsmod.content.quest.area.lumbridge.xmarksthespot.metVeos
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.owns
 import org.rsmod.content.quest.area.lumbridge.xmarksthespot.scrollBoxGiven
 import org.rsmod.content.quest.manager.afterQuestScroll
@@ -48,7 +49,6 @@ constructor(private val xMarks: XMarksTheSpotQuest, private val objRepo: ObjRepo
             STAGE_NOT_STARTED -> beforeQuest()
             STAGE_ACCEPTED -> readyToHelp()
             in STAGE_BOBS_CLUE..STAGE_CIPHER_CLUE -> treasureHuntCheckIn(atSarim = false)
-            else -> sendToShip()
         }
     }
 
@@ -67,12 +67,12 @@ constructor(private val xMarks: XMarksTheSpotQuest, private val objRepo: ObjRepo
 
     private suspend fun Dialogue.beforeQuest() {
         chatNpc(happy, "Hello there.")
-        if (player.metVeosInKourend) {
-            chatPlayer(happy, "Hello Veos. What brings you to Lumbridge?")
+        if (player.metVeos) {
+            chatPlayer(quiz, "Hello Veos. What brings you to Lumbridge?")
             chatNpc(
                 neutral,
-                "I'm here on a treasure hunt, of sorts. Back in Kourend I came across a scroll " +
-                    "that I think will lead me to something of great value.",
+                "I'm here on a bit of a treasure hunt. Back in Kourend I came across a scroll. I " +
+                    "believe it will lead me to something of great value.",
             )
             explainBlocker()
             offerHelp()
@@ -115,22 +115,22 @@ constructor(private val xMarks: XMarksTheSpotQuest, private val objRepo: ObjRepo
 
     private suspend fun Dialogue.explainBlocker() {
         chatNpc(
-            sad,
-            "Unfortunately I've hit a bit of a wall. The scroll led me here, but I don't know the " +
-                "area at all, so I'm not sure what to do next.",
+            neutral,
+            "Alas, I've hit a bit of a blocker. The scroll has led me here but as I don't really " +
+                "know the area, I'm not sure what to do next.",
         )
     }
 
     private suspend fun Dialogue.offerHelp() {
         if (!choice2("Can I help?", true, "Well good luck with it.", false)) {
-            chatPlayer(neutral, "Well good luck with it.")
+            chatPlayer(happy, "Well good luck with it.")
             return
         }
         chatPlayer(quiz, "Can I help?")
         chatNpc(
             neutral,
-            "Hmmm. Maybe you can. You probably know these parts better than I do, so you might " +
-                "be able to make sense of the scroll. I can reward you if you help.",
+            "Hmmm. Maybe you can. You probably know this area better than I do. You might be " +
+                "able to work the scroll out. I'll be able to reward you if you help.",
         )
         if (!startQuestPrompt(quest)) {
             chatPlayer(neutral, "I'm good thanks.")
@@ -157,25 +157,26 @@ constructor(private val xMarks: XMarksTheSpotQuest, private val objRepo: ObjRepo
             )
             return
         }
-        chatNpc(
-            neutral,
-            "Take this scroll. It should lead you to the treasure I'm after. Once you've found " +
-                "it, meet me at my ship. It's docked at the northernmost pier in Port Sarim.",
-        )
         access.invAddOrDrop(objRepo, BOBS_SCROLL)
         with(xMarks) { access.setStage(STAGE_BOBS_CLUE) }
-        objbox(BOBS_SCROLL, "Veos hands you a scroll.")
-        chatPlayer(happy, "Awesome. Anything else I should know?")
         chatNpc(
             neutral,
-            "You'll probably want a spade - in my experience they're almost always needed when " +
-                "hunting treasure. The general store should have one if you don't.",
+            "Take this scroll. It should lead you to the treasure I seek. Once you've found " +
+                "it, meet me at my ship. It's docked at the northernmost pier in Port Sarim.",
         )
-        if (player.metVeosInKourend) {
+        objbox(BOBS_SCROLL, "Veos has given you a scroll.")
+        chatPlayer(quiz, "Awesome. Anything else I should know?")
+        chatNpc(
+            neutral,
+            "You'll probably want a spade, I find they're pretty much always needed when it " +
+                "comes to hunting treasure. Check the general store if you don't have one.",
+        )
+        if (player.metVeos) {
             chatNpc(
                 neutral,
-                "I'll be staying here a little longer before I head back to my ship. If you need " +
-                    "a hand with anything, just let me know and I'll see what I can do.",
+                "I'll be sticking around here a little longer before heading back to my ship. If " +
+                    "you need extra guidance with anything, just let me know and I'll see what I " +
+                    "can do.",
             )
         } else {
             chatNpc(neutral, "If you need any extra help, just let me know.")
@@ -190,6 +191,9 @@ constructor(private val xMarks: XMarksTheSpotQuest, private val objRepo: ObjRepo
         if (returnLostClue()) {
             return
         }
+        if (!atSarim && !choosesQuestTopic()) {
+            return
+        }
         chatPlayer(neutral, "Let's talk about my quest.")
         chatNpc(quiz, "How's the treasure hunt going?")
         if (!choice2("I could do with some extra help.", true, "I'm still working on it.", false)) {
@@ -199,30 +203,81 @@ constructor(private val xMarks: XMarksTheSpotQuest, private val objRepo: ObjRepo
         }
         chatPlayer(neutral, "I could do with some extra help.")
         val stage = xMarks.stage(player)
-        val shown = if (stage == STAGE_ORB_CLUE) "orb" else "scroll"
-        mesbox("You show the $shown to Veos.")
+        if (stage == STAGE_ORB_CLUE) {
+            objbox(ORB, "You show the orb to Veos.")
+        } else {
+            objbox(CIPHER_SCROLL, "You show the scroll to Veos.")
+        }
         when (stage) {
             STAGE_BOBS_CLUE ->
                 chatNpc(
-                    confused,
-                    "This is the scroll I gave you. I'm afraid I don't know how to solve it. " +
+                    neutral,
+                    "This is the scroll I gave you. I don't know how to solve it I'm afraid. " +
                         "Maybe look for someone called Bob?",
                 )
             STAGE_MAP_CLUE ->
-                chatNpc(neutral, "Looks like a map to me. I'd guess the X marks where you need to go.")
+                chatNpc(
+                    neutral,
+                    "Looks like a map to me. I'd assume the X marks where you need to dig.",
+                )
             STAGE_ORB_CLUE ->
                 chatNpc(
                     neutral,
-                    "Interesting, these are quite rare. They work using temperature - the closer " +
-                        "you are, the hotter the orb gets.",
+                    "Interesting... These are quite rare. They work using temperature. The " +
+                        "closer you are to the treasure, the hotter the orb.",
                 )
             else ->
                 chatNpc(
                     neutral,
-                    "Ah, a cipher. I've seen these before. Try shifting the letters to the left " +
-                        "or right - that normally does the trick.",
+                    "Ah a cipher. I've seen these before. Try shifting the letters one to the " +
+                        "left or right. That normally works.",
                 )
         }
+    }
+
+    private suspend fun Dialogue.choosesQuestTopic(): Boolean {
+        val topic =
+            choice3(
+                "Let's talk about my quest.",
+                1,
+                "Tell me more about Great Kourend.",
+                2,
+                "See you later.",
+                3,
+            )
+        if (topic == 1) return true
+        if (topic == 2) {
+            chatPlayer(quiz, "Tell me more about Great Kourend.")
+            describeKourend()
+            if (choice2("Let's talk about my quest.", true, "See you later.", false)) return true
+        }
+        chatPlayer(neutral, "See you later.")
+        return false
+    }
+
+    suspend fun Dialogue.describeKourend(fromKourend: Boolean = false) {
+        val opening =
+            if (fromKourend) {
+                "Certainly. The Kingdom of Great Kourend is made up of five main cities."
+            } else {
+                "Great Kourend is a magnificent kingdom comprising of five cities."
+            }
+        chatNpc(
+            neutral,
+            "$opening They are the cities of Arceuus, Lovakengj, Shayzien, Piscarilius and " +
+                "Hosidius. Each city is ruled by one of the five houses of Kourend.",
+        )
+        chatNpc(
+            neutral,
+            "At one time, the kingdom as a whole was ruled over by a king or queen that the " +
+                "five houses answered to.",
+        )
+        val king = if (fromKourend) "our" else "the"
+        chatNpc(
+            neutral,
+            "However, since $king last King died 20 years ago, the kingdom has instead been ruled " +
+                "by the Kourend Council.",
+        )
     }
 
     private suspend fun Dialogue.keepAtIt(atSarim: Boolean) {
@@ -231,7 +286,7 @@ constructor(private val xMarks: XMarksTheSpotQuest, private val objRepo: ObjRepo
         } else {
             chatNpc(
                 neutral,
-                "Well, keep at it. Once you've found the treasure, meet me at my ship. It's " +
+                "Well keep at it. Once you've found the treasure, meet me at my ship. It's " +
                     "docked at the northernmost pier in Port Sarim.",
             )
         }
@@ -245,29 +300,10 @@ constructor(private val xMarks: XMarksTheSpotQuest, private val objRepo: ObjRepo
         val noun = if (clue == ORB) "orb" else "scroll"
         chatNpc(quiz, "I came across this $noun. Did you lose it by any chance?")
         access.invAddOrDrop(objRepo, clue)
-        objbox(clue, "Veos hands you a $noun.")
+        objbox(clue, "Veos has given you a $noun.")
         chatPlayer(happy, "I did, thanks Veos.")
         chatNpc(neutral, "Not to worry. Just try to be careful with it.")
         return true
-    }
-
-    private suspend fun Dialogue.sendToShip() {
-        chatNpc(happy, "Hello there.")
-        chatPlayer(happy, "Hello Veos.")
-        if (xMarks.stage(player) == STAGE_CASKET && player.inv.count(CASKET) > 0) {
-            chatPlayer(happy, "I found the treasure!")
-            chatNpc(
-                happy,
-                "Excellent! Bring it to my ship and I'll take it off your hands. It's docked at " +
-                    "the northernmost pier in Port Sarim.",
-            )
-            return
-        }
-        if (xMarks.stage(player) == STAGE_DELIVERED) {
-            chatNpc(happy, "Come and see me at my ship in Port Sarim and I'll give you your reward.")
-            return
-        }
-        keepAtIt(atSarim = false)
     }
 
     private suspend fun Dialogue.deliverCasket() {
