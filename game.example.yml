@@ -68,7 +68,7 @@ gameplay:
   # Where new accounts start the "Level-up pop-up notifications" setting. false starts it at
   # "Disabled": no level-up interface, but the message, fireworks and jingle still play. true starts
   # it at "Show level only", as on live. Players can change it in the settings either way.
-  level-up-popups: false
+  level-up-popups: true
   # How often the level-up pop-up appears, in levels: 1 shows it on every level (as on live), 10
   # only on levels divisible by 10, and so on. The final level of a skill always shows one. Only
   # the pop-up is throttled - the message, fireworks and jingle still play on every level, and a

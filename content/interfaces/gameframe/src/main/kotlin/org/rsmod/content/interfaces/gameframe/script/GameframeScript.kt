@@ -31,6 +31,7 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 var Player.gameframeTopLevel by intVarBit("varbit.gameframe_toplevel")
 private var Player.stoneArrangements by boolVarBit("varbit.resizable_stone_arrangement")
+private val Player.newAccount by boolVarBit("varbit.new_player_account")
 private var Player.simulateMobile by boolVarBit("varbit.osm_simulate")
 private var Player.hideMobileHotkeys by boolVarBit("varbit.osm_hide_hotkeys")
 lateinit var gameframes: Map<Int, Gameframe>
@@ -48,6 +49,7 @@ internal constructor(
     private lateinit var moveEvents: List<MoveEvent>
     private lateinit var stoneOps: Map<String, Int>
     private lateinit var default: Gameframe
+    private lateinit var newAccountDefault: Gameframe
     private var mobile: Gameframe? = null
     private var Player.orbsMinimized by boolVarBit("varbit.minimap_toggle")
 
@@ -83,6 +85,15 @@ internal constructor(
         val mobileFrame = mobile.takeIf { ui.clientPlatform.isMobile }
         if (mobileFrame != null) {
             openAndTrackGameframe(mobileFrame)
+            sendAllStoneEvents()
+            return
+        }
+
+        if (newAccount) {
+            if (!ui.frameResizable) {
+                runClientScript(3998, newAccountDefault.clientMode)
+            }
+            openAndTrackGameframe(newAccountDefault)
             sendAllStoneEvents()
             return
         }
@@ -154,6 +165,8 @@ internal constructor(
     }
 
     companion object {
+        private const val RESIZABLE_CLASSIC_TOPLEVEL = "interface.toplevel_osrs_stretch"
+
         fun Player.resolveGameframeMove(from: Gameframe, dest: Gameframe): GameframeMove {
             val intermediate = resolveIntermediate(from, dest)
             return GameframeMove(from = from, dest = dest, intermediate = intermediate)
@@ -226,6 +239,7 @@ internal constructor(
         moveEvents = loader.loadMoveEvents().mapMoveEvents()
         stoneOps = loader.loadStoneOps()
         default = selectDefault(gameframes.values)
+        newAccountDefault = gameframes.getValue(RESIZABLE_CLASSIC_TOPLEVEL.asRSCM(RSCMType.INTERFACE))
         mobile = gameframes.values.firstOrNull(Gameframe::mobile)
     }
 
