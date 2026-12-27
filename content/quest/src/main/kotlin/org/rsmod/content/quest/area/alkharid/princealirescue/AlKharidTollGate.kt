@@ -44,7 +44,7 @@ constructor(private val princeAli: PrinceAliRescueQuest, private val locRepo: Lo
 
     private suspend fun ProtectedAccess.open() {
         arriveDelay()
-        if (isLeaving() || friendOfAlKharid()) {
+        if (friendOfAlKharid()) {
             passThrough()
             return
         }
@@ -57,7 +57,7 @@ constructor(private val princeAli: PrinceAliRescueQuest, private val locRepo: Lo
 
     private suspend fun ProtectedAccess.payToll() {
         arriveDelay()
-        if (isLeaving() || friendOfAlKharid()) {
+        if (friendOfAlKharid()) {
             passThrough()
             return
         }
@@ -65,10 +65,6 @@ constructor(private val princeAli: PrinceAliRescueQuest, private val locRepo: Lo
     }
 
     private suspend fun ProtectedAccess.talkToGuard(guard: Npc) {
-        if (isLeaving()) {
-            passThrough()
-            return
-        }
         if (friendOfAlKharid()) {
             startDialogue(guard) {
                 chatPlayer(neutral, "Can I come through this gate?")
@@ -164,8 +160,6 @@ constructor(private val princeAli: PrinceAliRescueQuest, private val locRepo: Lo
         )
         soundSynth(OPEN_SOUND)
     }
-
-    private fun ProtectedAccess.isLeaving(): Boolean = coords.x >= GATE_X
 
     private fun ProtectedAccess.friendOfAlKharid(): Boolean =
         princeAli.stage(player) >= STAGE_ALI_ESCAPED
