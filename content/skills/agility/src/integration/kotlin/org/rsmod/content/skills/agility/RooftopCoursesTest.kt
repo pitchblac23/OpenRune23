@@ -21,7 +21,8 @@ class RooftopCoursesTest {
 
         val messages = assertRefused(AL_KHARID.lap.first())
 
-        assertEquals(listOf("You need an Agility level of 20 to attempt this course."), messages)
+        assertEquals(listOf("You need an Agility level of 20 to use this course."), messages)
+        assertTrue(player.ui.containsModal("interface.objectbox"))
     }
 
     @Test
@@ -37,9 +38,16 @@ class RooftopCoursesTest {
             random.next = 100
             random.then = 3
             player.opLoc1(locNear("loc.rooftops_kharid_tightrope_1", player.coords))
-            advance(ticks = 6)
+            val path = mutableListOf<CoordGrid>()
+            repeat(9) {
+                advance()
+                if (path.lastOrNull() != player.coords) {
+                    path += player.coords
+                }
+            }
 
-            assertEquals(CoordGrid(3272, 3176, 0), player.coords)
+            val rope = (3181 downTo 3177).map { CoordGrid(3272, it, 3) }
+            assertEquals(rope + CoordGrid(3272, 3176, 0), path)
             assertEquals(before, agilityXp())
             assertEquals(hitpoints - 3, player.hitpoints)
         }

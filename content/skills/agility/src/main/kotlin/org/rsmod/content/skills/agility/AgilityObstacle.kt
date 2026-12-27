@@ -58,7 +58,7 @@ internal class AgilityObstacle(
      * its level may be nearer [coords] than that start, so a click from the far side of the
      * obstacle never carries the player back over.
      */
-    fun laneFrom(coords: CoordGrid): Int {
+    fun laneFrom(coords: CoordGrid, standing: Boolean = true): Int {
         val nearestEnd =
             lanes.filter { it.end.level == coords.level }.minOfOrNull {
                 coords.chebyshevDistance(it.end)
@@ -66,6 +66,7 @@ internal class AgilityObstacle(
         val starts =
             lanes.withIndex().filter { (_, lane) ->
                 lane.canStartFrom(coords, apRange) &&
+                    (!lane.standingOnly || (standing && coords == lane.start)) &&
                     (nearestEnd == null || coords.chebyshevDistance(lane.start) <= nearestEnd)
             }
         return starts.minWithOrNull(
@@ -301,6 +302,12 @@ internal class ObstacleLane(
 
     val opMessages: List<LaneMessage> = messages.filter { it.tick == OP_TICK }
 
+    val opActions: List<ObstacleAction> = actions.filter { it.tick == OP_TICK }
+
+    val standingOnly: Boolean = opActions.any { it.op == ActionOp.StandingStart }
+
+    val runsIn: Boolean = opActions.any { it.op == ActionOp.RunIn }
+
     val endMesboxes: List<LaneMessage> = messages.filter { it.tick == END_MESBOX_TICK }
 
     fun canStartFrom(coords: CoordGrid, apRange: Int? = null): Boolean =
@@ -354,7 +361,10 @@ internal enum class ActionOp(
     LocAnim(19, gameval = RSCMType.SEQ),
     NpcSay(22, gameval = RSCMType.NPC),
     NpcSpawnSay(23, gameval = RSCMType.NPC),
-    Mesbox(26);
+    Mesbox(26),
+    NpcWave(27, gameval = RSCMType.NPC),
+    StandingStart(28),
+    RunIn(29);
 
     companion object {
         fun of(id: Int): ActionOp = entries.first { it.id == id }

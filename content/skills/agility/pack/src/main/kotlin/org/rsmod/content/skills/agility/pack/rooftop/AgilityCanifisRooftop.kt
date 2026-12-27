@@ -1,6 +1,8 @@
 package org.rsmod.content.skills.agility.pack.rooftop
 
 import dev.openrune.definition.dbtables.DBTableBuilder
+import org.rsmod.content.skills.agility.pack.DESIGNER
+import org.rsmod.content.skills.agility.pack.DESIGNER_RANGE
 import org.rsmod.content.skills.agility.pack.FACE_EAST
 import org.rsmod.content.skills.agility.pack.FACE_NORTH
 import org.rsmod.content.skills.agility.pack.FACE_WEST
@@ -174,6 +176,11 @@ internal fun DBTableBuilder.canifisObstacles() {
 
     row("dbrow.agility_canifis_gap_6") {
         obstacle(CANIFIS, step = 7, xp = 1750, "loc.rooftops_canifis_leapdown")
-        lanes(lane(tile(3510, 3482, 2)) { gap(tile(3510, 3484, 2), tile(3510, 3485, 0)) })
+        lanes(
+            lane(tile(3510, 3482, 2)) {
+                npcWave(DESIGNER, DESIGNER_RANGE)
+                gap(tile(3510, 3484, 2), tile(3510, 3485, 0))
+            }
+        )
     }
 }

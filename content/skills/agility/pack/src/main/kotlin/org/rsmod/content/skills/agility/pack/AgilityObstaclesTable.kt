@@ -104,6 +104,9 @@ object AgilityObstaclesTable {
     const val ACTION_NPC_SAY = 22
     const val ACTION_NPC_SPAWN_SAY = 23
     const val ACTION_MESBOX = 26
+    const val ACTION_NPC_WAVE = 27
+    const val ACTION_STANDING_START = 28
+    const val ACTION_RUN_IN = 29
 
     fun obstacles() =
         dbTable("dbtable.agility_obstacles", serverOnly = true) {

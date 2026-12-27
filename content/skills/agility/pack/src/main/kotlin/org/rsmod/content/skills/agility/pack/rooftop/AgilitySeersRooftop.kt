@@ -1,6 +1,8 @@
 package org.rsmod.content.skills.agility.pack.rooftop
 
 import dev.openrune.definition.dbtables.DBTableBuilder
+import org.rsmod.content.skills.agility.pack.DESIGNER
+import org.rsmod.content.skills.agility.pack.DESIGNER_RANGE
 import org.rsmod.content.skills.agility.pack.FACE_SOUTH
 import org.rsmod.content.skills.agility.pack.FallDamage
 import org.rsmod.content.skills.agility.pack.HANDHOLDS
@@ -127,7 +129,12 @@ internal fun DBTableBuilder.seersObstacles() {
 
     row("dbrow.agility_seers_edge") {
         obstacle(SEERS, step = 5, xp = 4350, "loc.rooftops_seers_leapdown")
-        lanes(lane(tile(2702, 3464, 2)) { gap(tile(2706, 3464, 2), tile(2704, 3464, 0)) })
+        lanes(
+            lane(tile(2702, 3464, 2)) {
+                npcWave(DESIGNER, DESIGNER_RANGE)
+                gap(tile(2706, 3464, 2), tile(2704, 3464, 0))
+            }
+        )
     }
 }
 

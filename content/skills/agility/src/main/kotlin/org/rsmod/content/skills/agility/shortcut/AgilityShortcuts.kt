@@ -277,7 +277,8 @@ class AgilityShortcuts @Inject constructor(private val xpMods: XpModifiers) : Pl
     /** Two glides with a stop on the sill: squeezing through on one side, stepping over the other. */
     private suspend fun ProtectedAccess.palaceWindow() {
         if (stat(AGILITY) < WINDOW_LEVEL) {
-            mesbox("You need an Agility level of $WINDOW_LEVEL to do that.")
+            val text = "You'll need an Agility level of $WINDOW_LEVEL to get through there."
+            objbox("obj.agility_contortion", text)
             return
         }
         if (!QuestRequirements.hasCompleted(player, WINDOW_QUEST)) {

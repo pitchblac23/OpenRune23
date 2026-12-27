@@ -2,6 +2,8 @@ package org.rsmod.content.skills.agility.pack.rooftop
 
 import dev.openrune.definition.dbtables.DBTableBuilder
 import org.rsmod.content.skills.agility.pack.CLIMB
+import org.rsmod.content.skills.agility.pack.DESIGNER
+import org.rsmod.content.skills.agility.pack.DESIGNER_RANGE
 import org.rsmod.content.skills.agility.pack.FACE_EAST
 import org.rsmod.content.skills.agility.pack.FACE_NORTH
 import org.rsmod.content.skills.agility.pack.FACE_SOUTH
@@ -212,7 +214,12 @@ internal fun DBTableBuilder.varrockObstacles() {
 
     row("dbrow.agility_varrock_gap_4") {
         obstacle(VARROCK, step = 6, xp = 45, "loc.rooftops_varrock_leapdown")
-        lanes(lane(tile(3232, 3402, 3)) { gap(tile(3237, 3404, 3), tile(3236, 3403, 3)) })
+        lanes(
+            lane(tile(3232, 3402, 3)) {
+                npcWave(DESIGNER, DESIGNER_RANGE)
+                gap(tile(3237, 3404, 3), tile(3236, 3403, 3))
+            }
+        )
     }
 
     row("dbrow.agility_varrock_ledge") {

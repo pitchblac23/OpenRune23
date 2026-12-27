@@ -1,6 +1,8 @@
 package org.rsmod.content.skills.agility.pack.rooftop
 
 import dev.openrune.definition.dbtables.DBTableBuilder
+import org.rsmod.content.skills.agility.pack.DESIGNER
+import org.rsmod.content.skills.agility.pack.DESIGNER_RANGE
 import org.rsmod.content.skills.agility.pack.FACE_EAST
 import org.rsmod.content.skills.agility.pack.FACE_NORTH
 import org.rsmod.content.skills.agility.pack.FALL_LAND_SYNTH
@@ -25,6 +27,7 @@ import org.rsmod.content.skills.agility.pack.obstacle
 import org.rsmod.content.skills.agility.pack.tile
 
 private const val AL_KHARID = "dbrow.agility_course_al_kharid"
+private const val CABLE_AP_RANGE = 10
 
 // UNVERIFIED: the tightrope's fall chance, which stops at a guessed level 30.
 private val AL_KHARID_FALL = FallDamage(min = 1, max = 5)
@@ -48,13 +51,30 @@ internal fun DBTableBuilder.alKharidObstacles() {
                 )
             }
         )
-        fails(0, 861, AL_KHARID_FALL, lane(tile(3272, 3182, 3)) { fall(tile(3272, 3176, 0)) })
+        fails(
+            0,
+            861,
+            AL_KHARID_FALL,
+            lane(tile(3272, 3182, 3)) {
+                step(tile(3272, 3181, 3))
+                next()
+                balance(LOG_BALANCE)
+                sound(TIGHTROPE_SYNTH, loops = 6)
+                walkTo(tile(3272, 3177, 3))
+                next()
+                stumble(tile(3272, 3176, 0))
+            },
+        )
     }
 
     row("dbrow.agility_kharid_cable") {
         obstacle(AL_KHARID, step = 2, xp = 480, "loc.rooftops_kharid_rope_swing")
+        apRange(CABLE_AP_RANGE)
         lanes(
             lane(tile(3266, 3166, 3)) {
+                runIn()
+                face(tile(3267, 3166, 3))
+                next()
                 message("You begin an almighty run-up...")
                 exactMove(tile(3269, 3166, 3), delay1 = 0, delay2 = 30, angle = FACE_EAST)
                 anim(RUN_UP)
@@ -64,33 +84,10 @@ internal fun DBTableBuilder.alKharidObstacles() {
                 anim("seq.human_ropeswing_long")
                 land()
             },
-            lane(tile(3266, 3168, 3)) {
-                message("You begin an almighty run-up...")
-                exactMove(
-                    tile(3267, 3166, 3),
-                    delay1 = 0,
-                    delay2 = 30,
-                    angle = FACE_EAST,
-                    from = tile(3266, 3166, 3),
-                    to = tile(3269, 3166, 3),
-                )
-                anim(RUN_UP)
-                next()
-                message("You gained enough momentum to swing to the other side!")
-                exactMove(
-                    tile(3283, 3166, 3),
-                    delay1 = 0,
-                    delay2 = 60,
-                    angle = FACE_EAST,
-                    from = tile(3269, 3166, 3),
-                    to = tile(3284, 3166, 3),
-                )
-                anim("seq.human_ropeswing_long")
-                land()
-            },
+            lane(tile(3266, 3168, 3)) { cableFromAside() },
+            lane(tile(3266, 3163, 3)) { cableFromAside() },
         )
     }
-
     row("dbrow.agility_kharid_zip_line") {
         obstacle(AL_KHARID, step = 3, xp = 480, "loc.rooftops_kharid_slide_side")
         lanes(lane(tile(3301, 3163, 3)) { zipLine() }, lane(tile(3302, 3162, 3)) { zipLine() })
@@ -145,6 +142,7 @@ internal fun DBTableBuilder.alKharidObstacles() {
         obstacle(AL_KHARID, step = 7, xp = 360, "loc.rooftops_kharid_leapdown")
         lanes(
             lane(tile(3300, 3192, 3)) {
+                npcWave(DESIGNER, DESIGNER_RANGE)
                 face(tile(3298, 3194, 3))
                 anim(JUMP_DOWN)
                 sound(JUMP_DOWN_SYNTH, delay = 15)
@@ -187,4 +185,37 @@ private fun LaneBuilder.secondTightrope() {
     land()
     next()
     step(tile(3302, 3187, 3))
+}
+
+/**
+ * Live swings without moving when clicked while standing still beside the run-up tile: the
+ * player is placed on 3267,3166 while the run-up is still drawn from 3266,3166.
+ */
+private fun LaneBuilder.cableFromAside() {
+    standingStart()
+    next()
+    face(tile(3267, 3166, 3))
+    next()
+    message("You begin an almighty run-up...")
+    exactMove(
+        tile(3267, 3166, 3),
+        delay1 = 0,
+        delay2 = 30,
+        angle = FACE_EAST,
+        from = tile(3266, 3166, 3),
+        to = tile(3269, 3166, 3),
+    )
+    anim(RUN_UP)
+    next()
+    message("You gained enough momentum to swing to the other side!")
+    exactMove(
+        tile(3283, 3166, 3),
+        delay1 = 0,
+        delay2 = 60,
+        angle = FACE_EAST,
+        from = tile(3269, 3166, 3),
+        to = tile(3284, 3166, 3),
+    )
+    anim("seq.human_ropeswing_long")
+    land()
 }

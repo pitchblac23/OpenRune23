@@ -20,6 +20,7 @@ import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.player.vars.varMoveSpeed
 import org.rsmod.api.registry.player.PlayerRegistry
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.world.WorldRepository
@@ -195,7 +196,12 @@ internal constructor(
         }
         val lane = obstacle.lanes[laneIndex]
         lane.opMessages.forEach { mes(it.text, ChatType.Spam) }
-        arriveDelay()
+        lane.opActions
+            .filter { it.op == ActionOp.NpcWave }
+            .forEach { shouts.wave(player, it.symbol, it.arg1) }
+        if (!lane.runsIn) {
+            arriveDelay()
+        }
         if (obstacle.step == 0) {
             val course = obstacle.course
             player.helperHighlightedCourse = course.helperCourse
@@ -205,7 +211,8 @@ internal constructor(
         } else if (!obstacle.isRecovery && player.helperHighlightedCourse == 0) {
             player.helperHighlightedCourse = obstacle.course.helperCourse
         }
-        if (!walkToStart(lane.start)) {
+        val arrived = if (lane.runsIn) runIn(lane.start) else walkToStart(lane.start)
+        if (!arrived) {
             return
         }
         start(obstacle)
@@ -237,7 +244,9 @@ internal constructor(
     ): Pair<AgilityObstacle, Int>? {
         val reachable =
             candidates.mapNotNull { obstacle ->
-                obstacle.laneFrom(coords).takeIf { it >= 0 }?.let { obstacle to it }
+                obstacle.laneFrom(coords, standing = !player.hasMovedPreviousCycle)
+                    .takeIf { it >= 0 }
+                    ?.let { obstacle to it }
             }
         val startable =
             reachable
@@ -308,8 +317,8 @@ internal constructor(
     private suspend fun ProtectedAccess.admitsToCourse(obstacle: AgilityObstacle): Boolean {
         val course = obstacle.course
         if (player.agilityLvl < course.level) {
-            // UNVERIFIED: wording guessed.
-            mes("You need an Agility level of ${course.level} to attempt this course.")
+            val text = "You need an Agility level of ${course.level} to use this course."
+            objbox(COURSE_REFUSAL_OBJ, zoom = LEVEL_REFUSAL_ZOOM, text)
             return false
         }
         if (course.levelUnboostable == true && player.baseAgilityLvl < course.level) {
@@ -423,6 +432,33 @@ internal constructor(
         }
         if (coords != start) {
             forcedWalk(start, crossTiles = 1)
+        }
+        return coords == start
+    }
+
+    private suspend fun ProtectedAccess.runIn(start: CoordGrid): Boolean {
+        if (coords == start) {
+            return true
+        }
+        player.routeRequest = RouteRequestCoord(start)
+        player.moveSpeed = player.varMoveSpeed
+        try {
+            repeat(RUN_IN_TICKS) {
+                if (coords.chebyshevDistance(start) <= 1) {
+                    player.tempMoveSpeed = MoveSpeed.Walk
+                }
+                val from = coords
+                delay(1)
+                if (coords == start) {
+                    return true
+                }
+                if (player.routeRequest == null && coords == from) {
+                    player.abortRoute()
+                    return false
+                }
+            }
+        } finally {
+            player.tempMoveSpeed = null
         }
         return coords == start
     }
@@ -544,7 +580,10 @@ internal constructor(
             ActionOp.Land,
             ActionOp.Hit,
             ActionOp.Wait,
-            ActionOp.Mesbox -> Unit
+            ActionOp.Mesbox,
+            ActionOp.NpcWave,
+            ActionOp.StandingStart,
+            ActionOp.RunIn -> Unit
         }
     }
 
@@ -685,6 +724,8 @@ internal constructor(
         const val CROSSBOW = "category.crossbow"
         const val MESSAGE_BOX = "interface.messagebox"
         const val LEVEL_REFUSAL_ZOOM = 400
+        const val RUN_IN_TICKS = 20
+        const val COURSE_REFUSAL_OBJ = "obj.agility_climb"
         val VOWELS = setOf('a', 'e', 'i', 'o', 'u')
 
         var Player.lapCourse by intVarBit("varbit.agility_lap_course")

@@ -16,6 +16,9 @@ import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_LAND
 import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_LOC_ANIM
 import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_NPC_SAY
 import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_NPC_SPAWN_SAY
+import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_NPC_WAVE
+import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_RUN_IN
+import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_STANDING_START
 import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_RESET_ANIM
 import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_SOUND
 import org.rsmod.content.skills.agility.pack.AgilityObstaclesTable.ACTION_SPOTANIM
@@ -101,6 +104,8 @@ internal const val LEDGE_SYNTH = "synth.balancing_ledge"
 internal const val JUMP_SYNTH = "synth.jump"
 internal const val JUMP_UP_SYNTH = "synth.jump_up"
 internal const val JUMP_DOWN_SYNTH = "synth.jump2"
+internal const val DESIGNER = "npc.rooftops_bigredjapan"
+internal const val DESIGNER_RANGE = 3
 internal const val HURDLE_SYNTH = "synth.hurdle"
 internal const val HANDHOLDS_SYNTH = "synth.handholds_loop"
 internal const val FALL_LAND_SYNTH = "synth.fall_land"
@@ -225,6 +230,21 @@ internal class LaneBuilder(start: CoordGrid) {
     }
 
     /** The nearest [npc] within [within] tiles of the player says a random line of [lines]. */
+    /** Live's course designer turns to the player and waves as they take the last gap. */
+    fun npcWave(npc: String, within: Int) {
+        actions += LaneAction(OP_TICK, ACTION_NPC_WAVE, ref = npc.asRSCM(), arg1 = within)
+    }
+
+    /** The lane is only taken when the player clicks while standing still on its start. */
+    fun standingStart() {
+        actions += LaneAction(OP_TICK, ACTION_STANDING_START)
+    }
+
+    /** Walks onto the start at the player's own run setting, the last step a walk. */
+    fun runIn() {
+        actions += LaneAction(OP_TICK, ACTION_RUN_IN)
+    }
+
     fun npcSay(npc: String, lines: String, within: Int) {
         actions +=
             LaneAction(
