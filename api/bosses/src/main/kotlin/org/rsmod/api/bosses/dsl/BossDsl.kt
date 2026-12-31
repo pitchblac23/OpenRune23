@@ -173,12 +173,16 @@ class HitBuilder internal constructor() {
     private var resolveOnImpactFlag: Boolean = false
     private var reactOnLandingFlag: Boolean = false
     private var reactFlag: Boolean = true
+    private var retaliateFlag: Boolean = false
     private var missSpot: String? = null
     private var missSpotHeight: Int? = null
     private var missSoundSynth: String? = null
+    private var impactSoundSynth: String? = null
+    private var hitSoundSynth: String? = null
     private var onHitEffect: Effect? = null
     private var onHitEvenOnMiss: Boolean = false
     private var lifestealPercent: Int = 0
+    private var lifestealSplat: Boolean = false
 
     fun damage(expr: DamageExpr) {
         damageExpr = expr
@@ -249,17 +253,29 @@ class HitBuilder internal constructor() {
         missSoundSynth = synth
     }
 
+    /** Plays [synth] to the target as the projectile arrives, whatever the hit rolls. */
+    fun impactSound(synth: String) {
+        impactSoundSynth = synth
+    }
+
+    fun hitSound(synth: String) {
+        hitSoundSynth = synth
+    }
+
     fun onHit(effect: Effect, evenOnMiss: Boolean = false) {
         onHitEffect = effect
         onHitEvenOnMiss = evenOnMiss
     }
 
-    fun lifesteal(percent: Int) {
+    fun lifesteal(percent: Int, showHitsplat: Boolean = false) {
         lifestealPercent = percent
+        lifestealSplat = showHitsplat
     }
 
-    fun noReaction() {
+    /** No defend anim and, unless [retaliate], no auto-retaliation either. */
+    fun noReaction(retaliate: Boolean = false) {
         reactFlag = false
+        retaliateFlag = retaliate
     }
 
     internal fun commitDamage(expr: DamageExpr) {
@@ -282,9 +298,12 @@ class HitBuilder internal constructor() {
             missSpotanim = missSpot,
             missSpotanimHeight = missSpotHeight,
             missSound = missSoundSynth,
+            impactSound = impactSoundSynth,
+            hitSound = hitSoundSynth,
             onHit = onHitEffect,
             onHitEvenOnMiss = onHitEvenOnMiss,
             lifesteal = lifestealPercent,
+            lifestealHitsplat = lifestealSplat,
             spotanimUnlessPraying = spotanimUnlessPraying,
             spotanimOnAccuracy = spotanimOnAccuracy,
             spotanimSound = spotanimSoundSynth,
@@ -294,6 +313,7 @@ class HitBuilder internal constructor() {
             resolveOnImpact = resolveOnImpactFlag,
             reactOnLanding = reactOnLandingFlag,
             react = reactFlag,
+            retaliate = retaliateFlag,
         )
 }
 
@@ -535,6 +555,8 @@ class AbilityBuilder {
         onImpact: Effect? = null,
         from: TargetExpr.Single? = null,
         impactRounding: ImpactRounding = ImpactRounding.Down,
+        landing: LandingFx? = null,
+        onImpactWithHit: Boolean = false,
         launchSound: Effect.Sound? = null,
     ) {
         effects +=
@@ -550,6 +572,8 @@ class AbilityBuilder {
                 onImpact,
                 from,
                 impactRounding,
+                landing,
+                onImpactWithHit,
                 launchSound,
             )
     }
@@ -575,6 +599,8 @@ class AbilityBuilder {
         var onImpact: Effect? = null
         var from: TargetExpr.Single? = null
         var impactRounding: ImpactRounding = ImpactRounding.Down
+        var landing: LandingFx? = null
+        var onImpactWithHit: Boolean = false
         var launchSound: Effect.Sound? = null
         private var hitPayload: Effect.Hit? = null
 
@@ -604,6 +630,8 @@ class AbilityBuilder {
                 onImpact = onImpact,
                 from = from,
                 impactRounding = impactRounding,
+                landing = landing,
+                onImpactWithHit = onImpactWithHit,
                 launchSound = launchSound,
             )
     }
@@ -774,6 +802,11 @@ class IncomingActionsBuilder internal constructor() {
 
     fun floorPercentOfMaxHit(percent: Int, style: HitType) {
         actions += IncomingAction.FloorPercentOfMaxHit(percent, style)
+    }
+
+    /** The hit takes everything the boss has left, e.g. a spell that always kills it. */
+    fun lethal(style: HitType? = null) {
+        actions += IncomingAction.Lethal(style)
     }
 
     fun run(ability: AbilityRef) {
