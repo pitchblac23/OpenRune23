@@ -75,17 +75,6 @@ internal fun DBTableBuilder.shortcutClimbs() {
         )
     }
 
-    row("dbrow.agility_shortcut_hosidius_snake_rock") {
-        shortcut(level = 1, xp = 0, "loc.hosidiusquest_rock_snake")
-        ways(
-            listOf(
-                way(tile(1686, 9755, 0), tile(1688, 9755, 0)),
-            )
-        ) {
-            climbDown(it)
-        }
-    }
-
     row("dbrow.agility_shortcut_eagles_peak_rocks") {
         shortcut(level = 25, xp = 10, "loc.ep_climbing_rocks01")
         ways(

@@ -16,6 +16,10 @@ data class ProjAnimType(
     var lengthAdjustment: Int = 0,
     var progress: Int = 11,
     var stepMultiplier: Int = 5,
+    var minEndTime: Int = 0,
+    var roundImpactUp: Boolean = false,
+    /** Measures the flight from the shooter's south-west tile instead of its nearest edge. */
+    var originDistance: Boolean = false,
 ) : Definition {
 
     val gameval: String

@@ -2,13 +2,19 @@
 fishing_spot =65477
 fishing_method =65476
 fishing_spot_def =65475
-fishing_spot_tile = 65483
+fishing_spot_tile = 65467
 
 [gamevals.queue]
 fishing_catch=65527
+hunter_aerial_return = 44282
+hunter_aerial_cut = 30148
+
+[gamevals.currency]
+molch_pearl = 40437
 
 [gamevals.enum]
 tackle_box_storable=65472
+fishing_extra_fish_chances=65436
 
 [gamevals.dbrow]
 fishing_spot_tile_lumbridge_swamp_1 =61300

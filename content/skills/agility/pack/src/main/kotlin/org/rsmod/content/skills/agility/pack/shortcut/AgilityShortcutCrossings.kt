@@ -82,24 +82,6 @@ internal fun DBTableBuilder.shortcutCrossings() {
         )
     }
 
-    row("dbrow.agility_shortcut_hosidius_quest_stones") {
-        shortcut(level = 18, xp = 0, "loc.hosidiusquest_stone")
-        lanes(
-            lane(tile(1708, 9800, 0)) {
-                stoneHops(
-                    way(tile(1708, 9800, 0), tile(1702, 9800, 0)),
-                    listOf(tile(1706, 9800, 0), tile(1704, 9800, 0)),
-                )
-            },
-            lane(tile(1702, 9800, 0)) {
-                stoneHops(
-                    way(tile(1702, 9800, 0), tile(1708, 9800, 0)),
-                    listOf(tile(1704, 9800, 0), tile(1706, 9800, 0)),
-                )
-            },
-        )
-    }
-
     row("dbrow.agility_shortcut_catacombs_stones") {
         shortcut(level = 28, xp = 20, "loc.zeah_cata_stepstone")
         lanes(

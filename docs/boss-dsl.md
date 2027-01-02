@@ -7,8 +7,7 @@ DSL doesn't express cleanly is written in Kotlin and plugged in with `external(.
 the `BossDeps` helpers.
 
 Code paths below are relative to `api/bosses/src/main/kotlin/org/rsmod/api/bosses/` unless they
-start with `content/`. The code is the source of truth; recent and planned API changes are
-tracked in `docs/boss-dsl-api-changes.md`.
+start with `content/`. The code is the source of truth.
 
 ## Contents
 
@@ -430,6 +429,9 @@ completes, or a `repeat` gap elapses, the continuation is dropped if the epoch h
 interrupt cancels the *remaining steps* of every in-flight ability, trigger, entry and timer
 effect that is currently waiting.
 
+Ending an encounter interrupts it too: when the boss is deleted, respawns or is given a new spec with
+`startEncounter`, nothing it was still doing carries on.
+
 What it does not cancel: effects already applied; hits, projectiles and impacts already queued;
 `after(ticks, effect)` blocks (only gated on the boss being alive); the `forceNext` queue;
 `nextAttackTick` and `lastAbilityTick`; timers themselves.
@@ -790,30 +792,35 @@ fun hit(block: HitBuilder.() -> Unit): Effect.Hit
 | Member | `Effect.Hit` field | Meaning |
 |---|---|---|
 | `damage(expr: DamageExpr)` / `damage(range).roll()` / `damage(range).random()` | `damage` | Required. See "Targets, tiles, conditions and expressions" for damage expressions. |
-| `type(t: HitType)` | `type` | Required. `Melee`, `Ranged`, `Magic`, `Dragonfire`, `DragonfireMetal`, `WyvernIce`, `Typeless`. |
+| `type(t: HitType)` | `type` | Required. `Melee`, `Ranged`, `Magic`, `Dragonfire`, `DragonfireMetal`, `DragonfireElvarg`, `DragonfireVorkath`, `DragonfireKing`, `DragonfireKingSpecial`, `WyvernIce`, `Typeless`. |
 | `target = ...` | `target` | Default `CurrentTarget`. `Single` or `Multi` player expression. |
 | `delay = n` | `delay` | Ticks until the hit lands; clamped to at least 1. |
 | `spotanim(spot, height = 0, delay: Int? = null, unlessPraying = false, onAccuracy = false)` | `spotanim`, `spotanimHeight`, `spotanimDelay`, `spotanimUnlessPraying`, `spotanimOnAccuracy` | Graphic on the struck player, by default on a non-zero hit. `onAccuracy` shows it whenever the accuracy roll passes, even on a 0; it needs `damage(Accuracy(...))` and cannot be combined with `unlessPraying`. |
 | `spotanimSound(synth, radius = 1)` | `spotanimSound`, `spotanimSoundRadius` | Area sound at the struck player, played whenever `spotanim` shows and with the same delay. |
 | `missSpotanim(spot)` | `missSpotanim` | Graphic when the rolled damage is 0, or with `onAccuracy` when the accuracy roll fails (uses `spotanimHeight`). |
+| `hitSound(synth)` | `hitSound` | Sound sent to the target when the rolled damage is above 0, timed with the impact. |
+| `impactSound(synth)` | `impactSound` | Sound to the struck player as the projectile arrives, whatever the hit rolls. Ignored without a projectile. |
 | `penetration(percent, whenever: Condition? = null)` | `penetration`, `penetrationWhen` | Percent (0-100) of the protection prayer's block this hit ignores. |
 | `hazard()` | `hazard` | Environmental damage: no retaliation, no defend anim. |
 | `onHit(effect, evenOnMiss = false)` | `onHit`, `onHitEvenOnMiss` | Effect run when the hit lands. |
-| `lifesteal(percent)` | `lifesteal` | Heals the boss for `percent` of the landed damage. |
+| `lifesteal(percent, showHitsplat = false)` | `lifesteal`, `lifestealHitsplat` | Heals the boss for `percent` of the landed damage, optionally with a heal splat. |
 
-`HitType`s `Dragonfire`, `DragonfireMetal` and `WyvernIce` roll through
-`DragonfireProtection.resolveMaxHit` (shields, potions) instead of using the expression directly.
+The dragonfire `HitType`s and `WyvernIce` roll through `DragonfireProtection.rollDamage` (shields,
+prayer, potions) instead of using the expression directly. Protect from Magic is part of those
+rules, so it never blocks the hit a second time and `penetration` is not needed. With
+`resolveOnImpact`, protection is judged and damage rolled when the projectile lands;
+`DragonfireVorkath` is still judged when it is fired.
 
 Runtime (`applyHit`), for each resolved player:
 
 1. Damage is rolled now.
 2. If rolled damage > 0 (with `onAccuracy`: if the accuracy roll passed) and `spotanim` is set, the
    spotanim and `spotanimSound` are sent now with client delay `spotanimDelay ?: 0`.
-3. `hazard`: `queueHit(npc, delay, ...)` and stop. Penetration, `missSpotanim`, `onHit` and
-   `lifesteal` are all ignored for hazard hits.
+3. `hazard`: `queueHit(npc, delay, ...)`, without retaliation, defend anim or penetration. The miss
+   spotanim, `onHit` and `lifesteal` work as in step 4.
 4. Otherwise `finishNpcHit(npc, delay, type, damage, modifier, penetration)` applies prayer,
    retaliation and the defend anim as a normal npc hit; the miss spotanim is sent if rolled damage
-   is 0 (with `onAccuracy`: if the accuracy roll failed); `onHit`/`lifesteal` are scheduled `delay` ticks later (skipped if the boss has died).
+   is 0 (with `onAccuracy`: if the accuracy roll failed); `onHit`/`lifesteal` run on the tick the hit lands (skipped if the boss has died).
 
 Target resolution: `CurrentTarget` is the interpreter's target; tile-only expressions (`Self`,
 `CurrentTile`, `tile("x")`, ...) resolve to no player, so the hit does nothing. Use
@@ -848,6 +855,8 @@ fun projectile(
     onImpact: Effect? = null,
     from: TargetExpr.Single? = null,
     impactRounding: ImpactRounding = ImpactRounding.Down,
+    landing: LandingFx? = null,
+    onImpactWithHit: Boolean = false,
     launchSound: Effect.Sound? = null,
 ): Effect
 // AbilityBuilder: the same parameters, plus projectile { spotanim = "..."; ...; hit { ... } }
@@ -866,6 +875,8 @@ fun projectile(
 | `onImpact` | Effect run on the impact tick with `ImpactTile` bound to the destination. |
 | `from` | Launch tile without an entity anchor (e.g. `toward(Centre, CurrentTarget, 2.0)`); the caster when null. |
 | `impactRounding` | Which tick a flight ending mid-tick resolves on. |
+| `landing` | `landingFx(spotanim, height, synth)` on the target player as the flight ends, whatever the hit rolls and even with no `hit`. |
+| `onImpactWithHit` | Runs `onImpact` on the tick a `hit` of this projectile would land, one earlier than the default. |
 | `launchSound` | Sound played at launch, queued after the projectile and before the hit's graphics and sounds (e.g. the cast sound). Takes an `Effect.Sound(...)` directly, so nothing here can wait. |
 
 `ProjectileConfig` (`spec/BossSpec.kt`):
@@ -989,7 +1000,9 @@ fun venom(chance: Int = 1, outOf: Int = 1): Effect
 fun venom(odds: Odds): Effect
 fun freeze(ticks: Int, chance: Int = 1, outOf: Int = 1): Effect
 fun freeze(ticks: Int, odds: Odds): Effect
-// AbilityBuilder has all six.
+fun freeze(ticks: Int, force: Boolean, notify: Boolean = true): Effect
+fun unfreeze(): Effect
+// AbilityBuilder has the first six; `include(...)` the others.
 ```
 
 Rolls `random.of(outOf) < chance` and applies `CombatEffects.poison(target, damage)` /
@@ -997,6 +1010,11 @@ Rolls `random.of(outOf) < chance` and applies `CombatEffects.poison(target, dama
 target, same tick. `Odds` is `chance chancesIn outOf`, e.g. `poison(6, 1 chancesIn 4)`. Venom
 respects toxin immunity and does nothing to an already-envenomed player. To roll it only when an
 attack lands, put it in the hit's `onHit(venom(1, 3))`.
+
+`freeze` does nothing to a player who is already frozen or still immune from an earlier freeze.
+`force = true` ignores both, for a freeze that is part of the mechanic itself. `notify = false`
+leaves out the standard "You have been frozen!" when the attack has a message of its own.
+`unfreeze()` ends the current target's freeze early and starts the usual immunity.
 
 `poison(damage)` starts ongoing poison without an immediate hit. Its first hit is queued after
 30 ticks; upgrading an existing poison keeps the running timer. Immediate poison-type contact
@@ -1761,6 +1779,7 @@ Where each call site gets its target:
 | `Custom(test)` | `Condition.Custom { npc, target -> … }` | the lambda returns true |
 | `HitStyle(type)` | `hitStyle(type)` | the incoming hit's type matches |
 | `HitDemonbane` | `hitDemonbane()` | the incoming hit is demonbane |
+| `HitWithObj` | `hitWithObj(obj)` | the incoming hit's spell or ammo is `obj`; a splashed spell counts too, with 0 damage |
 | `HitDamageAtLeast(damage)` | `hitDamageAtLeast(damage)` | the incoming hit's damage `>= damage` |
 | `Not(c)` | `!c` | `c` is false |
 | `And(a, b)` | `a and b` | both hold (short-circuits) |
@@ -1806,7 +1825,7 @@ val behind = targetInArc("varn.boss_facing", offset = Angles.FULL_TURN / 2, half
 
 #### Hit-aware conditions
 
-`HitStyle`, `HitDemonbane` and `HitDamageAtLeast` need an incoming hit. They are valid only in an
+`HitStyle`, `HitDemonbane`, `HitWithObj` and `HitDamageAtLeast` need an incoming hit. They are valid only in an
 incoming rule's condition and a hit reaction's `requires`; the validator rejects them anywhere
 else, including inside the effect a hit reaction runs. Evaluated without a hit they throw. See
 Incoming hits for how the hit context is built.
@@ -1887,9 +1906,10 @@ launched (see Effects reference for when that damage lands).
 
 - `NpcMaxHit` uses the ranged formula for `Ranged`, the magic formula for `Magic` and the
   dragonfire types, and the melee formula (with `meleeAttackType`) for `Melee` and `Typeless`.
+  `stats` picks another type's formula.
   `minHit` is clamped into `0..max`.
 - `Accuracy` rolls melee accuracy (using `meleeAttackType`), ranged or magic accuracy by hit type;
-  `Typeless` always lands. `kind = MagicAccuracy` rolls the npc magic attack against the target magic defence regardless of hit type, for typeless magic attacks (Brassican Mage); `kind = MagicalRanged` rolls ranged attack against magic defence.
+  `Typeless` always lands. `kind = MagicAccuracy` rolls the npc magic attack against the target magic defence regardless of hit type, for typeless magic attacks (Brassican Mage); `kind = MagicalRanged` rolls ranged attack against magic defence; `RangedAccuracy` rolls ranged against ranged defence; `RangedMelee` and `MagicalMelee` roll melee attack against ranged and magic defence.
 - Dragonfire hit types (`Dragonfire`, `DragonfireMetal`, `WyvernIce`) discard the rolled value: the
   interpreter takes the expression's maximum (`range.last` for `Roll`, the value for `Fixed`, the
   formula max for `NpcMaxHit`), reduces it with `DragonfireProtection.resolveMaxHit` for the
@@ -1979,6 +1999,7 @@ looked at. Actions of that rule apply in order:
 | `cap(max, style = null)` | `IncomingAction.Cap` | `min(damage, max)` |
 | `scalePercent(percent, style = null)` | `IncomingAction.ScalePercent` | `damage * percent / 100` (integer division, truncates) |
 | `floorPercentOfMaxHit(percent, style)` | `IncomingAction.FloorPercentOfMaxHit` | If damage is below `ceil(maxHit * percent / 100)`, raises it to that floor. `style` is required and must be `Ranged` or `Melee` |
+| `lethal(style = null)` | `IncomingAction.Lethal` | Raises the damage to all the hitpoints the boss has left |
 | `run(ability)` | `IncomingAction.Run` | None; runs the ability with the attacker as target, before the damage is settled |
 
 `style` filters a single action: an action with a style is skipped when the hit's engine style
@@ -2321,7 +2342,7 @@ at that moment; the validator does not check handler names. Registering the same
 silently replaces the earlier handler, and the registry is a singleton shared by all bosses, so
 prefix names with the boss (`"kril."`, `"td."`, `"scurrius."`).
 
-When to use an external instead of changing the DSL (see `docs/boss-dsl-api-changes.md`): if a
+When to use an external instead of changing the DSL: if a
 mechanic doesn't fit the DSL cleanly, or fitting it would need a large or risky API change, write
 it as an external handler. Promote it to the DSL when a second boss needs the same thing. Typical
 externals today: pathing (`walkTo` in Scurrius), stat drains and bespoke damage (Kril, Amoxliatl),
@@ -2383,7 +2404,7 @@ Values and references:
 - Head icon slots within `0..7`; `spawnLoc` angle within `0..3`.
 
 Hits:
-- `hitStyle`, `hitDemonbane`, `hitDamageAtLeast` only in an incoming rule condition or a hit
+- `hitStyle`, `hitDemonbane`, `hitWithObj`, `hitDamageAtLeast` only in an incoming rule condition or a hit
   reaction `requires`.
 - An incoming rule must have at least one action; `floorPercentOfMaxHit` only for `Ranged` or
   `Melee`.

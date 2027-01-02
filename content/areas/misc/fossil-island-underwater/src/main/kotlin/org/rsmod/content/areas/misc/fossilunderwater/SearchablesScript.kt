@@ -5,7 +5,7 @@ import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ObjectServerType
 import jakarta.inject.Inject
 import net.rsprot.protocol.game.outgoing.misc.client.HintArrow
-import org.rsmod.api.enums.NamedEnums.fossil_underwater_open_locs
+import org.rsmod.api.enums.FossilEnums.fossil_underwater_open_locs
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.invtx.add
 import org.rsmod.api.invtx.invTransaction

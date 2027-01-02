@@ -512,7 +512,9 @@ private fun DBRowBuilder.fallsOn(damage: FallDamage, lanes: Map<Int, Lane>) {
 
 internal fun DBRowBuilder.requirement(requirement: Int, vararg objs: String) {
     column(REQUIREMENT, requirement)
-    columnRSCM(REQUIREMENT_OBJS, *objs)
+    if (objs.isNotEmpty()) {
+        columnRSCM(REQUIREMENT_OBJS, *objs)
+    }
 }
 
 internal fun DBRowBuilder.landSpawn(obj: String, tiles: List<CoordGrid>) {

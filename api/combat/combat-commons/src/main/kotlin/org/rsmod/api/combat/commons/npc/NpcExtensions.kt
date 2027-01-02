@@ -5,10 +5,14 @@ import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ItemServerType
 import dev.openrune.types.NpcMode
 import kotlin.math.max
+import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.config.constants
 import org.rsmod.api.config.refs.params
+import org.rsmod.api.npc.apNpc2
 import org.rsmod.api.npc.apPlayer2
+import org.rsmod.api.npc.interact.AiNpcInteractions
 import org.rsmod.api.npc.interact.AiPlayerInteractions
+import org.rsmod.api.npc.opNpc2
 import org.rsmod.api.npc.opPlayer2
 import org.rsmod.api.npc.vars.intVarn
 import org.rsmod.api.npc.vars.typePlayerUidVarn
@@ -27,13 +31,40 @@ public fun Npc.canRetaliate(): Boolean {
     if (actionDelay + constants.combat_activecombat_delay < currentMapClock) {
         return true
     }
-    return mode != NpcMode.OpPlayer2 && mode != NpcMode.ApPlayer2 && mode != NpcMode.PlayerEscape
+    return when (mode) {
+        NpcMode.OpPlayer2,
+        NpcMode.ApPlayer2,
+        NpcMode.OpNpc2,
+        NpcMode.ApNpc2,
+        NpcMode.PlayerEscape -> false
+        else -> true
+    }
 }
 
 public fun Npc.queueCombatRetaliate(source: Player, delay: Int = 1) {
     queue("queue.com_retaliate_player", delay)
     aggressivePlayer = source.uid
     lastCombat = max(lastCombat, currentMapClock)
+}
+
+public fun Npc.queueCombatRetaliate(source: Npc, delay: Int = 1) {
+    queue("queue.com_retaliate_npc", delay, source.uid)
+}
+
+public fun Npc.combatDefaultRetaliate(source: Npc, interactions: AiNpcInteractions) {
+    if (!canRetaliate()) {
+        return
+    }
+    actionDelay = currentMapClock + (attackRate() / 2)
+    attackNpc(source, interactions)
+}
+
+public fun Npc.attackNpc(target: Npc, interactions: AiNpcInteractions) {
+    if (attackRange > 1) {
+        apNpc2(target, interactions)
+    } else {
+        opNpc2(target, interactions)
+    }
 }
 
 public fun Npc.combatDefaultRetaliate(interactions: AiPlayerInteractions) {
@@ -108,6 +139,15 @@ public fun Npc.combatPlayDefendSpot(ammo: ItemServerType?, clientDelay: Int) {
 }
 
 public fun Npc.attackRate(): Int = visType.param(params.attackrate)
+
+public fun Npc.meleeAttackType(): MeleeAttackType {
+    val category = visType.paramOrNull(params.npc_attack_type) ?: return MeleeAttackType.Crush
+    return when {
+        category.isType("category.attacktype_stab") -> MeleeAttackType.Stab
+        category.isType("category.attacktype_slash") -> MeleeAttackType.Slash
+        else -> MeleeAttackType.Crush
+    }
+}
 
 public fun Npc.aggressionRange(): Int = visType.maxRange + attackRange
 

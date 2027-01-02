@@ -1,0 +1,57 @@
+[[dbtable.shop_currency]]
+isServerOnly = true
+
+[columns]
+key = "STRING"
+singular_name = "STRING"
+plural_name = "STRING"
+obj = "OBJ"
+varbit = "VARBIT"
+
+[[dbrow.shop_currency_standard_gp]]
+key = "currency.standard_gp"
+singular_name = "coin"
+plural_name = "coins"
+obj = "obj.coins"
+
+[[dbrow.shop_currency_stardust]]
+key = "currency.stardust"
+singular_name = "stardust"
+plural_name = "stardust"
+obj = "obj.star_dust"
+
+[[dbrow.shop_currency_golden_nugget]]
+key = "currency.golden_nugget"
+singular_name = "golden nugget"
+plural_name = "golden nuggets"
+obj = "obj.motherlode_nugget"
+
+[[dbrow.shop_currency_unidentified_minerals]]
+key = "currency.unidentified_minerals"
+singular_name = "unidentified mineral"
+plural_name = "unidentified minerals"
+obj = "obj.mguild_minerals"
+
+[[dbrow.shop_currency_molch_pearl]]
+key = "currency.molch_pearl"
+singular_name = "molch pearl"
+plural_name = "molch pearls"
+obj = "obj.aerial_fishing_pearl"
+
+[[dbrow.shop_currency_marks_of_grace]]
+key = "currency.marks_of_grace"
+singular_name = "mark of grace"
+plural_name = "marks of grace"
+obj = "obj.grace"
+
+[[dbrow.shop_currency_hallowed_marks]]
+key = "currency.hallowed_marks"
+singular_name = "Hallowed mark"
+plural_name = "Hallowed marks"
+obj = "obj.hallowed_mark"
+
+[[dbrow.shop_currency_mermaid_tears]]
+key = "currency.mermaid_tears"
+singular_name = "mermaid tear"
+plural_name = "mermaid tears"
+obj = "obj.fossil_mermaid_tear"

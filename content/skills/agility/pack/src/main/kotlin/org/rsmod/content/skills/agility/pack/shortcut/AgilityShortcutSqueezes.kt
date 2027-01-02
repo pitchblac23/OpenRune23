@@ -247,18 +247,6 @@ internal fun DBTableBuilder.shortcutSqueezes() {
         )
     }
 
-    row("dbrow.agility_shortcut_hosidius_quest_crevices") {
-        shortcut(level = 18, xp = 0, "loc.hosidiusquest_crackin", "loc.hosidiusquest_crackout")
-        ways(
-            listOf(
-                way(tile(1711, 9824, 0), tile(1711, 9820, 0)),
-                way(tile(1711, 9820, 0), tile(1711, 9824, 0)),
-            )
-        ) {
-            squeezeThrough(it)
-        }
-    }
-
     row("dbrow.agility_shortcut_varrock_underwall_tunnel") {
         shortcut(level = 21, xp = 0, "loc.varrock_sc_tunnel_east", "loc.varrock_sc_tunnel_west")
         ways(

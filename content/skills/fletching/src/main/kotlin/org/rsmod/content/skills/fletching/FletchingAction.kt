@@ -43,7 +43,7 @@ private fun ProtectedAccess.hasRequirements(recipe: FletchingRecipe): Boolean =
     hasStatReqs(recipe.statReq) && hasSlayerUnlock(recipe) && hasReachedQuest(recipe)
 
 private fun ProtectedAccess.hasStatReqs(reqs: List<Tuple2<StatType, Int>>): Boolean =
-    reqs.all { statBase(it.t0.internalName) >= it.t1 }
+    reqs.all { stat(it.t0.internalName) >= it.t1 }
 
 private suspend fun ProtectedAccess.meetsRequirements(recipe: FletchingRecipe): Boolean {
     if (!meetsStatReqs(recipe)) return false
@@ -76,7 +76,7 @@ private suspend fun ProtectedAccess.meetsStatReqs(recipe: FletchingRecipe): Bool
     for (req in recipe.statReq) {
         val stat = req.t0
         val level = req.t1
-        if (statBase(stat.internalName) < level) {
+        if (stat(stat.internalName) < level) {
             val name = stat.displayName.ifEmpty { stat.internalName.removePrefix("stat.") }
             val product = recipe.productName()
             val material = recipe.inputs.firstOrNull()?.obj?.internalName

@@ -18,6 +18,9 @@ class ProjectileTypeServerCodec(val custom: Map<Int, ProjAnimType>? = emptyMap()
             add(DefinitionOpcode(5, OpcodeType.SHORT, ProjAnimType::lengthAdjustment))
             add(DefinitionOpcode(6, OpcodeType.SHORT, ProjAnimType::progress))
             add(DefinitionOpcode(7, OpcodeType.SHORT, ProjAnimType::stepMultiplier))
+            add(DefinitionOpcode(8, OpcodeType.SHORT, ProjAnimType::minEndTime))
+            add(DefinitionOpcode(9, OpcodeType.BOOLEAN, ProjAnimType::roundImpactUp))
+            add(DefinitionOpcode(10, OpcodeType.BOOLEAN, ProjAnimType::originDistance))
         }
 
     override fun ProjAnimType.createData() {
@@ -32,6 +35,9 @@ class ProjectileTypeServerCodec(val custom: Map<Int, ProjAnimType>? = emptyMap()
         lengthAdjustment = type.lengthAdjustment
         progress = type.progress
         stepMultiplier = type.stepMultiplier
+        minEndTime = type.minEndTime
+        roundImpactUp = type.roundImpactUp
+        originDistance = type.originDistance
     }
 
     override fun createDefinition(): ProjAnimType = ProjAnimType()

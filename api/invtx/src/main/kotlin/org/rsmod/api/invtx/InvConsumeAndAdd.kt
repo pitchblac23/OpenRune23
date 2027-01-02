@@ -11,9 +11,15 @@ import org.rsmod.objtx.TransactionResultList
 
 /**
  * [count] of [obj] taken as the cost of a crafted product. With [internal] set, virtual storage
- * holding the item (a coal bag, essence pouches) can pay some or all of the cost.
+ * holding the item (a coal bag) can pay some or all of the cost. With [slot] set, the inventory
+ * pays only with the item in that slot.
  */
-public data class InvCost(val obj: Int, val count: Int, val internal: String? = null)
+public data class InvCost(
+    val obj: Int,
+    val count: Int,
+    val internal: String? = null,
+    val slot: Int? = null,
+)
 
 public data class InvGain(val obj: Int, val count: Int)
 
@@ -24,7 +30,7 @@ public data class InvGain(val obj: Int, val count: Int)
  * their inputs.
  *
  * Virtual storage pays its share when the inventory changes commit. Outputs always go to [into],
- * never to virtual storage.
+ * never to virtual storage. When a cost names its slot, [obj] takes that slot if it is free.
  */
 public fun Player.invConsumeAndAdd(
     inv: Inventory,
@@ -36,14 +42,23 @@ public fun Player.invConsumeAndAdd(
     byproductsFirst: Boolean = false,
 ): TransactionResultList<InvObj> =
     consumeWith(inv, consume, into) { output ->
+        val freedSlot = if (into === inv) consume.firstNotNullOfOrNull { it.slot } else null
+        val addProduct = {
+            insert {
+                this.into = output
+                this.obj = obj
+                this.strictCount = count
+                this.slot = freedSlot ?: 0
+            }
+        }
         if (!byproductsFirst) {
-            add(output, obj, count)
+            addProduct()
         }
         for (byproduct in byproducts) {
             add(output, byproduct.obj, byproduct.count)
         }
         if (byproductsFirst) {
-            add(output, obj, count)
+            addProduct()
         }
     }
 
@@ -80,7 +95,7 @@ private fun Player.consumeWith(
                     }
                 val fromInv = cost.count - fromStorage
                 if (fromInv > 0) {
-                    delete(target, cost.obj, fromInv)
+                    delete(target, cost.obj, fromInv, cost.slot)
                 }
                 if (fromStorage > 0) {
                     execute { TransactionResult.Ok(fromStorage, fromStorage) }

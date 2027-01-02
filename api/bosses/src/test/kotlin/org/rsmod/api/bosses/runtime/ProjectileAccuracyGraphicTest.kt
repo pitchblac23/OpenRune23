@@ -127,11 +127,12 @@ class ProjectileAccuracyGraphicTest {
                 mapClock = clock,
                 worldQueues = worldQueues,
                 collision = mockk(),
-                encounterRegistry = mockk(),
+                encounterRegistry = mockk { every { isActive(any()) } returns true },
                 extensionRegistry = mockk(),
                 accuracy = accuracy,
                 maxHit = mockk(),
                 playerHitModifier = NoopPlayerHitModifier,
+                singleWay = mockk(),
             )
 
         fun fire(flight: Int = FLIGHT) {
